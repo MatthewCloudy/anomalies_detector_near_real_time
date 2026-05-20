@@ -9,33 +9,33 @@ import static main.Locations.*;
 public class EventScheduler {
     public record Event (EventType type, Location location) {}
 
-    private static final Random RANDOM = new Random();
+    protected static final Random RANDOM = new Random();
 
-    private final boolean isEmployed;
-    private final Event eventNone;
-    private final Event eventWork;
+    protected final boolean isEmployed;
+    protected final Event eventNone;
+    protected final Event eventWork;
 
-    private Event event;
-    private LocalDate until;
+    protected Event event;
+    protected LocalDate until;
 
-    private final double anyTravelChance;
-    private final int travelsLength;
-    private final double globalTravelChance;
+    protected final double anyTravelChance;
+    protected final int travelsLength;
+    protected final double globalTravelChance;
 
-    private final double anyBusinessTripChance;
-    private final int businessTripLength;
-    private final double globalBusinessTripChance;
+    protected final double anyBusinessTripChance;
+    protected final int businessTripLength;
+    protected final double globalBusinessTripChance;
 
-    private static int selectOption(int[] options) {
+    protected static int selectOption(int[] options) {
         return options[RANDOM.nextInt(options.length)];
     }
 
-    private static double settleChance(double base) {
+    protected static double settleChance(double base) {
         if (base == 0.0) return 0.0;
         return Math.clamp(RANDOM.nextGaussian() * 0.25 + base, 0.0, 1.0);
     }
 
-    private void resetEvent(LocalDate date) {
+    protected void resetEvent(LocalDate date) {
         boolean isWorkday =
             isEmployed
             && date.getDayOfWeek() != DayOfWeek.SATURDAY

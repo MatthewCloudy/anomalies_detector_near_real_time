@@ -1,13 +1,14 @@
 package main;
 
+import java.time.LocalDateTime;
 import java.util.Random;
 
 public class Location {
-    private static final Random RANDOM = new Random();
+    protected static final Random RANDOM = new Random();
 
-    private final double latitude;
-    private final double longitude;
-    private final double timezoneOffset;
+    protected final double latitude;
+    protected final double longitude;
+    protected final double timezoneOffset;
 
     public Location() {
         this.latitude = -90.0d + RANDOM.nextDouble() * 180.0d;
@@ -47,8 +48,6 @@ public class Location {
 
     public double getLongitude() { return longitude; }
 
-    public double getTimezoneOffset() { return timezoneOffset; }
-
     public double distanceTo(Location other) {
         final double EARTH_RADIUS = 6371000.0d;
 
@@ -67,6 +66,10 @@ public class Location {
         double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 
         return EARTH_RADIUS * c;
+    }
+
+    public LocalDateTime normalizeTime(LocalDateTime localDateTime) {
+        return localDateTime.minusMinutes((long) timezoneOffset * 60);
     }
 
     public static Location randomPolishLocation() {

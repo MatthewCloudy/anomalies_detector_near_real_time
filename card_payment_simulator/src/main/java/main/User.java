@@ -3,31 +3,22 @@ package main;
 import java.time.*;
 import java.util.Random;
 
-
 public abstract class User {
     protected static final Random RANDOM = new Random();
-    protected static int lastId = 0;
+    protected static long lastId = 0;
 
-    protected int id;
+    protected long id;
+    protected PaymentCard[] cards;
     protected EventScheduler scheduler;
     protected PaymentGenerator generator;
 
-    public User() {
-        this.id = lastId;
-        lastId++;
-    }
+    public User() { this.id = ++lastId; }
 
-    public void pay(LocalDate date) {
+    abstract protected PaymentCard getCard(LocalDate date, EventScheduler.Event event);
+
+    public Payment[] pay(LocalDate date) {
         EventScheduler.Event event = scheduler.getEvent(date);
-
-        System.out.println(event);
-
-        generator.generatePayment(date, event);
+        PaymentCard card = getCard(date, event);
+        return generator.generatePayments(date, event, card);
     }
 }
-
-// timezones
-// TODO card limit! if its crossed raise it for the day (in the json)
-// cards: static card registry and separate class for cards, getCardByID() for theft
-// pre-sorting payment object and proper with global id
-// mongo + kafka connections

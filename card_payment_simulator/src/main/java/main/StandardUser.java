@@ -1,10 +1,20 @@
 package main;
 
+import java.time.LocalDate;
+
 import static main.Locations.POLISH_CITIES;
 
 public class StandardUser extends User {
     public StandardUser() {
         super();
+
+        int dayStart = (int) Math.clamp(RANDOM.nextGaussian() * 2.0d + 7.5d, 4.0d, 11.0d);
+        double spendingsMultiplier = Math.clamp(RANDOM.nextGaussian() * 0.2d + 1.0d, 0.5d, 1.5d);
+
+        long cardLimit = Math.clamp((long) (RANDOM.nextGaussian() * 500.0d + 500.0d), 100, 10000);
+        long cardLimitGr = cardLimit * (long) spendingsMultiplier / 100 * 10000;
+
+        this.cards = new PaymentCard[]{new PaymentCard(id, cardLimitGr)};
 
         Location home = RANDOM.nextInt(2) == 1
             ? Location.randomPolishLocation()
@@ -21,9 +31,6 @@ public class StandardUser extends User {
             0                                            // chance for international travel
         );
 
-        int dayStart = (int) Math.clamp(RANDOM.nextGaussian() * 2.0d + 7.5d, 4.0d, 11.0d);
-        double spendingsMultiplier = Math.clamp(RANDOM.nextGaussian() * 0.2d + 1.0d, 0.5d, 1.5d);
-
         this.generator = new PaymentGenerator(
             100.0d / 365.0d,                             // daily small payments
             50.0d / 365.0d,                              // daily medium payments
@@ -32,4 +39,7 @@ public class StandardUser extends User {
             spendingsMultiplier
         );
     }
+
+    @Override
+    protected PaymentCard getCard(LocalDate date, EventScheduler.Event event) { return cards[0]; }
 }
