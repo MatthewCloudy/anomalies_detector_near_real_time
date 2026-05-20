@@ -7,25 +7,29 @@ public class Location {
 
     private final double latitude;
     private final double longitude;
+    private final double timezoneOffset;
 
     public Location() {
         this.latitude = -90.0d + RANDOM.nextDouble() * 180.0d;
         this.longitude = -180.0d + RANDOM.nextDouble() * 360.0d;
+        this.timezoneOffset = Math.round(longitude / 15.0d);
     }
 
-    public Location(double latitude, double longitude) {
+    public Location(double latitude, double longitude, double timezoneOffset) {
         this.latitude = latitude;
         this.longitude = longitude;
+        this.timezoneOffset = timezoneOffset;
     }
 
     public Location(Location center, double stdevLat, double stdevLon) {
         this.latitude = center.latitude + RANDOM.nextGaussian() * stdevLat;
         this.longitude = center.longitude + RANDOM.nextGaussian() * stdevLon;
+        this.timezoneOffset = center.timezoneOffset;
     }
 
     public Location(Location center) { this(center, 0.025d, 0.05d); }
 
-    public Location(Location a, Location b) {
+    public Location(Location a, Location b, double timezoneOffset) {
         double minLat = Math.min(a.latitude, b.latitude);
         double maxLat = Math.max(a.latitude, b.latitude);
 
@@ -34,11 +38,16 @@ public class Location {
 
         this.latitude = minLat + RANDOM.nextDouble() * (maxLat - minLat);
         this.longitude = minLon + RANDOM.nextDouble() * (maxLon - minLon);
+        this.timezoneOffset = timezoneOffset;
     }
+
+    public Location(Location a, Location b) { this(a, b, a.timezoneOffset); }
 
     public double getLatitude() { return latitude; }
 
     public double getLongitude() { return longitude; }
+
+    public double getTimezoneOffset() { return timezoneOffset; }
 
     public double distanceTo(Location other) {
         final double EARTH_RADIUS = 6371000.0d;
@@ -62,8 +71,8 @@ public class Location {
 
     public static Location randomPolishLocation() {
         return new Location(
-            new Location(54.1, 14.5),
-            new Location(49.9, 23.2)
+            new Location(54.1, 14.5, 2),
+            new Location(49.9, 23.2, 2)
         );
     }
 }
