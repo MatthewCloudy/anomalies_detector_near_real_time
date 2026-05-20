@@ -9,9 +9,6 @@ public abstract class User {
     protected static int lastId = 0;
 
     protected int id;
-    protected Location home;
-    protected Location nearestCity;
-    protected Location location;
     protected EventScheduler scheduler;
     protected PaymentGenerator generator;
 
@@ -22,6 +19,8 @@ public abstract class User {
 
     public void pay(LocalDate date) {
         EventScheduler.Event event = scheduler.getEvent(date);
+
+        System.out.println(event);
 
         generator.generatePayment(date, event);
     }

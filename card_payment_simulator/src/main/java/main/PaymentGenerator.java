@@ -15,16 +15,14 @@ public class PaymentGenerator {
 
     protected int dayStart;
     protected double spendingsMultiplier;
-    protected boolean isUnemployed;
 
     public PaymentGenerator(double dailySmallPayments, double dailyMediumPayments, double dailyBigPayments,
-                            int dayStart, double spendingsMultiplier, boolean isUnemployed) {
+                            int dayStart, double spendingsMultiplier) {
         this.dailySmallPayments = dailySmallPayments;
         this.dailyMediumPayments = dailyMediumPayments;
         this.dailyBigPayments = dailyBigPayments;
         this.dayStart = dayStart;
         this.spendingsMultiplier = spendingsMultiplier;
-        this.isUnemployed = isUnemployed;
     }
 
     public static int nextPoisson(double lambda) {
@@ -62,19 +60,14 @@ public class PaymentGenerator {
     }
 
     public void generatePayment(LocalDate date, EventScheduler.Event event) {
-        boolean isTimeStructured =
-            !this.isUnemployed
-            && (event.type() == NONE || event.type() == BUSINESS_TRIP)
-            && !(date.getDayOfWeek() == DayOfWeek.SATURDAY || date.getDayOfWeek() == DayOfWeek.SUNDAY);
-
         double travelSpendingsMultiplier = event.type() == TRAVEL ? 2.0d : 1.0d;
         double travelFrequencyMultiplier = event.type() == TRAVEL ? 5.0d : 1.0d;
 
         double multiplier = spendingsMultiplier * travelSpendingsMultiplier;
 
-        int smallPayments = nextPoisson(this.dailySmallPayments * travelFrequencyMultiplier);
-        int mediumPayments = nextPoisson(this.dailyMediumPayments * travelFrequencyMultiplier);
-        int bigPayments = nextPoisson(this.dailyBigPayments * travelFrequencyMultiplier);
+        int smallPayments = nextPoisson(dailySmallPayments * travelFrequencyMultiplier);
+        int mediumPayments = nextPoisson(dailyMediumPayments * travelFrequencyMultiplier);
+        int bigPayments = nextPoisson(dailyBigPayments * travelFrequencyMultiplier);
 
         int bigMediumPayments = bigPayments + mediumPayments;
         int allPayments = bigMediumPayments + smallPayments;
@@ -89,8 +82,9 @@ public class PaymentGenerator {
             else if (i < bigMediumPayments) { amount = 200.0  + RANDOM.nextGaussian() * 50.0; }
             else                            { amount = 50.0   + RANDOM.nextGaussian() * 30.0; }
 
+            boolean isTimeStructured = i < bigMediumPayments && (event.type() == WORK || event.type() == BUSINESS_TRIP);
             do {
-                datetime = buildTimestamp(date, i < bigMediumPayments && isTimeStructured);
+                datetime = buildTimestamp(date, isTimeStructured);
             } while (isTooClose(datetime, datetimes)); // 5 minute gap between payments
 
             amounts[i] = Math.max(1.0, amount * multiplier);

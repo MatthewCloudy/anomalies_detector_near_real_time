@@ -11,6 +11,13 @@ public class EventScheduler {
 
     private static final Random RANDOM = new Random();
 
+    private final boolean isEmployed;
+    private final Event eventNone;
+    private final Event eventWork;
+
+    private Event event;
+    private LocalDate until;
+
     private final double anyTravelChance;
     private final int travelsLength;
     private final double globalTravelChance;
@@ -18,10 +25,6 @@ public class EventScheduler {
     private final double anyBusinessTripChance;
     private final int businessTripLength;
     private final double globalBusinessTripChance;
-
-    private final Location home;
-    private Event event;
-    private LocalDate until;
 
     private static int selectOption(int[] options) {
         return options[RANDOM.nextInt(options.length)];
@@ -32,11 +35,22 @@ public class EventScheduler {
         return Math.clamp(RANDOM.nextGaussian() * 0.25 + base, 0.0, 1.0);
     }
 
-    public EventScheduler(Location home, int[] travels, int[] travelsLengths, double globalTravelChance,
+    private void resetEvent(LocalDate date) {
+        boolean isWorkday =
+            isEmployed
+            && date.getDayOfWeek() != DayOfWeek.SATURDAY
+            && date.getDayOfWeek() != DayOfWeek.SUNDAY;
+
+        event = isWorkday ? eventWork : eventNone;
+        until = date;
+    }
+
+    public EventScheduler(boolean isEmployed, Location home, int[] travels, int[] travelsLengths, double globalTravelChance,
                           int[] businessTrips, int[] businessTripLengths, double globalBusinessTripChance) {
-        this.home = home;
-        this.event = new Event(EventType.NONE, home);
-        this.until = LocalDate.now();
+        this.isEmployed = isEmployed;
+        this.eventNone = new Event(EventType.NONE, home);
+        this.eventWork = new Event(EventType.WORK, nearestPolishCity(home));
+        resetEvent(LocalDate.MIN);
 
         this.anyTravelChance          = settleChance((double) selectOption(travels) / 52.0d);
         this.travelsLength            = selectOption(travelsLengths);
@@ -48,8 +62,7 @@ public class EventScheduler {
 
     public Event getEvent(LocalDate date) {
         if (!date.isAfter(until)) { return event; }
-
-        event = new Event(EventType.NONE, home);
+        resetEvent(date);
 
         // event generation only on mondays
         if (date.getDayOfWeek() != DayOfWeek.MONDAY) { return event; }
