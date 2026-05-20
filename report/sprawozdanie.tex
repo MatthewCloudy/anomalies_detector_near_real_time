@@ -1,0 +1,67 @@
+% !TeX spellcheck = pl_PL
+% !TeX program = xelatex
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage{setspace}
+\usepackage{polski}
+\usepackage[margin=20mm]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{relsize}
+\usepackage{subcaption}
+\usepackage[parfill]{parskip}
+\usepackage{fancyhdr}
+\usepackage{xurl}
+\usepackage{titlesec}
+\usepackage{indentfirst}
+\usepackage{amssymb}
+\usepackage{placeins}
+\usepackage{siunitx}
+\sisetup{output-decimal-marker={,}}
+
+
+\begin{document}
+	\title{
+		\Huge Przetwarzanie strumieni danych i data science \\
+		\LARGE Detekcja anomalii w transakcjach kartami płatniczymi \\
+		\Large Sprawozdanie z projektu
+	}
+	\author{Mateusz Chmurzyński, Kacper Kowalczyk}
+	\maketitle
+	
+	\section{Opis komponentów}
+		\subsection{Generator kart płatniczych}
+			aaa
+		
+			Profile lokalizacji:
+			\begin{itemize}
+			    \item zwykli ludzie (90\%) -- mieszkają w mieście lub na wsi (dojeżdżając do pracy do miasta), okazjonalnie jadą na wakacje;
+			    \item biznesmeni (7\%) -- mieszkają w dużym mieście, okazjonalnie jadą w delegację lub na wakacje; wydają więcej pieniędzy i mają osobną kartę do delegacji;
+			    \item podróżnicy (3\%) -- domyślnie mieszkają w losowym miejscu w Polsce, ale często jadą na wakacje; wydają więcej pieniędzy i używają różnych instrumentów płatniczych.
+			\end{itemize}
+			
+			Profile czasu płatności:
+			\begin{itemize}
+			    \item ustrukturyzowany (biznesmeni, 50\% podróżników i 66\% zwykłych ludzi w dni robocze) -- drobne płatności losowo w ciągu dnia, średnie i duże po pracy;
+			    \item losowy (50\% podróżników i 33\% zwykłych ludzi (bezrobotni), wszyscy w weekendy i podczas urlopu) -- płatności losowo w ciągu dnia.
+			\end{itemize}
+			
+			Profile płatności:
+			\begin{itemize}
+				\item małe -- typowo 50 $\pm$ 30 zł, pojawiają się 100 razy do roku;
+				\item średnie -- typowo 200 $\pm$ 100 zł, pojawiają się 50 razy do roku;
+				\item duże -- typowo 1000-10000 zł, pojawiają się 2 razy do roku;
+			\end{itemize}
+			
+			Dodatkowe założenia:
+			\begin{itemize}
+				\item wsie są reprezentowane przez losowe współrzędne w Polsce;
+				\item jest zdefiniowany zbiór miast i miejsc wypoczynkowych ze współrzędnymi;
+				\item jeżeli ktoś w danym dniu pracuje, to wydaje pieniądze w pobliżu miejsca pracy; w przeciwnym razie robi to w okolicy miejsca pobytu;
+				\item wakacje zwiększają wydatki i częstotliwość płatności;
+				\item preferencje symulowanych osób (godziny aktywności, wydatki, podróże), terminy urlopów i delegacji czy czas i wartość płatności są ustalane z elementem losowości;
+				\item dane z generatora mają znacznik czasowy dla UTC i czasu lokalnego w celu uproszczenia modelu w zakresie przekształcania stref czasowych.
+			\end{itemize}
+\end{document}
