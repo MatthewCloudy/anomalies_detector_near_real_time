@@ -25,7 +25,7 @@ public class Payment {
     protected Document execute() {
         card.trustedWithdraw(amountGr, utcTime);
         return new Document()
-            .append("cardId", card.getId())
+            .append("cardId", card.getCardId())
             .append("userId", card.getUserId())
             .append("remainingLimitGr", card.getCurrentLimitGr())
             .append("amountGr", amountGr)

@@ -1,8 +1,6 @@
 package main;
 
 import org.bson.Document;
-
-import java.time.LocalDate;
 import static main.Locations.POLISH_CITIES;
 
 public class StandardUser extends User {
@@ -31,7 +29,7 @@ public class StandardUser extends User {
         int businessTripLength = 0;
         double globalBusinessTripChance = 0;
 
-        this.scheduler = new EventScheduler(isEmployed, home, travelChance, travelLength, globalTravelChance,
+        this.scheduler = new DayScheduler(isEmployed, home, travelChance, travelLength, globalTravelChance,
             globalBusinessTripChance, businessTripLength, businessTripChance);
     }
 
@@ -40,5 +38,5 @@ public class StandardUser extends User {
     public Document serialize() { return super.serialize().append("type", "StandardUser"); }
 
     @Override
-    protected PaymentCard getCard(LocalDate date, EventScheduler.Event event) { return cards[0]; }
+    protected PaymentCard pickCard(DayScheduler.Day day) { return cards[0]; }
 }

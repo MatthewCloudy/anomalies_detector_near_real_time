@@ -15,7 +15,10 @@ public class Main {
 
         String command = kafka.pollCommand();
         while (!"close".equalsIgnoreCase(command)) {
-            for (User user : users) { executor.addPayments(user.pay(date)); }
+            for (User user : users) {
+                user.newDay(date);
+                executor.addPayments(user.getPayments());
+            }
             ArrayList<Document> documents = executor.executeAll();
 
             mongo.sendPayments(documents);
@@ -29,11 +32,9 @@ public class Main {
 
         kafka.close();
         mongo.close();
-        PaymentCard.unregisterAll();
     }
 }
 
-// TODO for fraud injections better to have access to everything from User and pick user + card id
-// test stuff
+// TODO test stuff
 // data might not always have timestamps in order
 // load commands from kafka and inject FraudPayments

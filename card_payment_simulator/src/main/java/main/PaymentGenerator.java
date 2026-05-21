@@ -3,7 +3,7 @@ package main;
 import org.bson.Document;
 
 import java.time.*;
-import static main.EventType.*;
+import static main.DayType.*;
 
 public class PaymentGenerator {
     protected final double dailySmallPayments;
@@ -54,18 +54,19 @@ public class PaymentGenerator {
         return false;
     }
 
-    public Payment[] generatePayments(LocalDate date, EventScheduler.Event event, PaymentCard card) {
-        double travelSpendingsMultiplier = event.type() == TRAVEL ? 2.0d : 1.0d;
-        double travelFrequencyMultiplier = event.type() == TRAVEL ? 5.0d : 1.0d;
+    public Payment[] generatePayments(DayScheduler.Day day, PaymentCard card) {
+        double valueMultiplier = day.type() == TRAVEL
+            ? spendingsMultiplier * 2
+            : spendingsMultiplier;
+        double frequencyMultiplier = day.type() == TRAVEL
+            ? 5.0d
+            : 1.0d;
 
-        double multiplier = spendingsMultiplier * travelSpendingsMultiplier;
-
-        int smallPayments = Rng.poisson(dailySmallPayments * travelFrequencyMultiplier);
-        int mediumPayments = Rng.poisson(dailyMediumPayments * travelFrequencyMultiplier);
-        int bigPayments = Rng.poisson(dailyBigPayments * travelFrequencyMultiplier);
-
+        int smallPayments     = Rng.poisson(dailySmallPayments  * frequencyMultiplier);
+        int mediumPayments    = Rng.poisson(dailyMediumPayments * frequencyMultiplier);
+        int bigPayments       = Rng.poisson(dailyBigPayments    * frequencyMultiplier);
         int bigMediumPayments = bigPayments + mediumPayments;
-        int allPayments = bigMediumPayments + smallPayments;
+        int allPayments       = bigPayments + mediumPayments + smallPayments;
 
         double amount;
         LocalDateTime datetime;
@@ -76,15 +77,15 @@ public class PaymentGenerator {
             if (i < bigPayments)            { amount = Rng.uniform(1000, 10000); }
             else if (i < bigMediumPayments) { amount = Rng.gauss(200, 50); }
             else                            { amount = Rng.gauss(50, 30); }
-            amount = Math.max(1.0, amount * multiplier);
+            amount = Math.max(1.0, amount * valueMultiplier);
 
-            boolean isTimeStructured = i < bigMediumPayments && (event.type() == WORK || event.type() == BUSINESS_TRIP);
-            do {
-                datetime = buildTimestamp(date, isTimeStructured);
-            } while (isTooClose(datetime, times)); // 5 minute gap between payments
+            boolean isTimeStructured = i < bigMediumPayments && (day.type() == WORK || day.type() == BUSINESS_TRIP);
+
+            do { datetime = buildTimestamp(day.date(), isTimeStructured); } // 5 minute gap between payments
+            while (isTooClose(datetime, times));
 
             times[i] = datetime;
-            payments[i] = new Payment(card, amount, datetime, new Location(event.location()));
+            payments[i] = new Payment(card, amount, datetime, new Location(day.location()));
         }
 
         return payments;

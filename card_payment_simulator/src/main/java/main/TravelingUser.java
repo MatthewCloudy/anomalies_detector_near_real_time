@@ -2,8 +2,6 @@ package main;
 
 import org.bson.Document;
 
-import java.time.LocalDate;
-
 public class TravelingUser extends User {
     public TravelingUser() {
         super();
@@ -35,7 +33,7 @@ public class TravelingUser extends User {
         int businessTripLength = 0;
         double globalBusinessTripChance = 0;
 
-        this.scheduler = new EventScheduler(isEmployed, home, travelChance, travelLength, globalTravelChance,
+        this.scheduler = new DayScheduler(isEmployed, home, travelChance, travelLength, globalTravelChance,
             globalBusinessTripChance, businessTripLength, businessTripChance);
     }
 
@@ -44,5 +42,5 @@ public class TravelingUser extends User {
     public Document serialize() { return super.serialize().append("type", "TravelingUser"); }
 
     @Override
-    protected PaymentCard getCard(LocalDate date, EventScheduler.Event event) { return Rng.pick(cards); }
+    protected PaymentCard pickCard(DayScheduler.Day day) { return Rng.pick(cards); }
 }

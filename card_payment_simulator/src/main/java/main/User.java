@@ -11,8 +11,11 @@ public abstract class User {
 
     protected long userId;
     protected PaymentCard[] cards;
-    protected EventScheduler scheduler;
+    protected DayScheduler scheduler;
     protected PaymentGenerator generator;
+
+    protected DayScheduler.Day day;
+    protected Payment[] payments;
 
     protected User() { this.userId = ++lastId; }
 
@@ -23,11 +26,17 @@ public abstract class User {
         List<Document> cardDocs = serialized.getList("cards", Document.class);
         this.cards = cardDocs.stream().map(PaymentCard::new).toArray(PaymentCard[]::new);
 
-        this.scheduler = new EventScheduler(serialized.get("scheduler", Document.class));
+        this.scheduler = new DayScheduler(serialized.get("scheduler", Document.class));
         this.generator = new PaymentGenerator(serialized.get("generator", Document.class));
     }
 
-    abstract protected PaymentCard getCard(LocalDate date, EventScheduler.Event event);
+    public long getUserId() { return userId; }
+
+    public PaymentCard[] getCards() { return cards; }
+
+    public DayScheduler.Day getDay() { return day; }
+
+    public Payment[] getPayments() { return payments; }
 
     protected Document serialize() {
         List<Document> cardDocs = Arrays.stream(cards).map(PaymentCard::serialize).collect(Collectors.toList());
@@ -39,9 +48,10 @@ public abstract class User {
             .append("generator", generator.serialize());
     }
 
-    public Payment[] pay(LocalDate date) {
-        EventScheduler.Event event = scheduler.getEvent(date);
-        PaymentCard card = getCard(date, event);
-        return generator.generatePayments(date, event, card);
+    public void newDay(LocalDate date) {
+        day = scheduler.scheduleDay(date);
+        payments = generator.generatePayments(day, pickCard(day));
     }
+
+    abstract protected PaymentCard pickCard(DayScheduler.Day day);
 }

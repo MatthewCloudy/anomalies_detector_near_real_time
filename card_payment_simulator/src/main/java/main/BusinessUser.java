@@ -1,8 +1,6 @@
 package main;
 
 import org.bson.Document;
-
-import java.time.LocalDate;
 import static main.Locations.POLISH_CITIES;
 
 public class BusinessUser extends User {
@@ -34,7 +32,7 @@ public class BusinessUser extends User {
         int businessTripLength = Rng.pick(new int[]{2, 2, 5, 5, 5, 5, 12, 12, 19, 26});
         double globalBusinessTripChance = Rng.settleChance(0.5, 0.25);
 
-        this.scheduler = new EventScheduler(isEmployed, home, travelChance, travelLength, globalTravelChance,
+        this.scheduler = new DayScheduler(isEmployed, home, travelChance, travelLength, globalTravelChance,
             globalBusinessTripChance, businessTripLength, businessTripChance);
     }
 
@@ -43,8 +41,8 @@ public class BusinessUser extends User {
     public Document serialize() { return super.serialize().append("type", "BusinessUser"); }
 
     @Override
-    protected PaymentCard getCard(LocalDate date, EventScheduler.Event event) {
-        if (event.type() == EventType.BUSINESS_TRIP) { return cards[1]; }
-        else                                         { return cards[0]; }
+    protected PaymentCard pickCard(DayScheduler.Day day) {
+        if (day.type() == DayType.BUSINESS_TRIP) { return cards[1]; }
+        else                                     { return cards[0]; }
     }
 }

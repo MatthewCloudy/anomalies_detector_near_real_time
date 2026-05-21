@@ -4,10 +4,8 @@ import org.bson.Document;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.HashMap;
 
 public class PaymentCard {
-    protected static final HashMap<Long, PaymentCard> REGISTRY = new HashMap<>();
     protected static long lastId = 0;
 
     protected final long cardId;
@@ -20,7 +18,6 @@ public class PaymentCard {
     protected PaymentCard(long cardId, long userId, long limitGr) {
         this.cardId = cardId;
         this.userId = userId;
-        REGISTRY.put(this.cardId, this);
 
         this.limitGr = limitGr;
         this.currentLimitGr = this.limitGr;
@@ -52,7 +49,7 @@ public class PaymentCard {
             .append("limitGr", limitGr);
     }
 
-    public long getId() { return cardId; }
+    public long getCardId() { return cardId; }
 
     public long getUserId() { return userId; }
 
@@ -60,11 +57,5 @@ public class PaymentCard {
 
     public long getCurrentLimitGr() { return currentLimitGr; }
 
-    public static PaymentCard getCard(long id) { return REGISTRY.get(id); }
-
-    public boolean hasCard(long id) { return REGISTRY.containsKey(id); }
-
     public boolean canAfford(long amountGr) { return amountGr <= currentLimitGr; }
-
-    public static void unregisterAll() { REGISTRY.clear(); }
 }

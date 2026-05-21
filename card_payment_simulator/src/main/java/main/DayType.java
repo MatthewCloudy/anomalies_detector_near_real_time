@@ -1,6 +1,6 @@
 package main;
 
-public enum EventType {
+public enum DayType {
     NONE,
     WORK,
     TRAVEL,
