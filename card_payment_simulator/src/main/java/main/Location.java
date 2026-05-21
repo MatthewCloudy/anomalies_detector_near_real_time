@@ -1,5 +1,7 @@
 package main;
 
+import org.bson.Document;
+
 import java.time.LocalDateTime;
 
 public class Location {
@@ -41,6 +43,14 @@ public class Location {
 
     public Location(Location a, Location b) { this(a, b, a.timezoneOffset); }
 
+    public Location(Document serialized) {
+        this(
+            serialized.getDouble("latitude"),
+            serialized.getDouble("longitude"),
+            serialized.getDouble("timezoneOffset")
+        );
+    }
+
     public double getLatitude() { return latitude; }
 
     public double getLongitude() { return longitude; }
@@ -67,5 +77,12 @@ public class Location {
 
     public LocalDateTime normalizeTime(LocalDateTime localDateTime) {
         return localDateTime.minusMinutes((long) timezoneOffset * 60);
+    }
+
+    public Document serialize() {
+        return new Document()
+            .append("latitude", latitude)
+            .append("longitude", longitude)
+            .append("timezoneOffset", timezoneOffset);
     }
 }

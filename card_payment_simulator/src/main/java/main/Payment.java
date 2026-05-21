@@ -26,7 +26,7 @@ public class Payment {
         card.trustedWithdraw(amountGr, utcTime);
         return new Document()
             .append("cardId", card.getId())
-            .append("ownerId", card.getOwnerId())
+            .append("userId", card.getUserId())
             .append("remainingLimitGr", card.getCurrentLimitGr())
             .append("amountGr", amountGr)
             .append("localMsEpoch", dateTime.toInstant(ZoneOffset.UTC).toEpochMilli())

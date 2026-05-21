@@ -1,5 +1,7 @@
 package main;
 
+import org.bson.Document;
+
 import java.time.*;
 import static main.EventType.*;
 
@@ -18,6 +20,16 @@ public class PaymentGenerator {
         this.dailyBigPayments = dailyBigPayments;
         this.dayStart = dayStart;
         this.spendingsMultiplier = spendingsMultiplier;
+    }
+
+    public PaymentGenerator(Document serialized) {
+        this(
+            serialized.getDouble("dailySmallPayments"),
+            serialized.getDouble("dailyMediumPayments"),
+            serialized.getDouble("dailyBigPayments"),
+            serialized.getInteger("dayStart"),
+            serialized.getDouble("spendingsMultiplier")
+        );
     }
 
     protected LocalDateTime buildTimestamp(LocalDate date, boolean isTimeStructured) {
@@ -76,5 +88,14 @@ public class PaymentGenerator {
         }
 
         return payments;
+    }
+
+    public Document serialize() {
+        return new Document()
+            .append("dailySmallPayments", dailySmallPayments)
+            .append("dailyMediumPayments", dailyMediumPayments)
+            .append("dailyBigPayments", dailyBigPayments)
+            .append("dayStart", dayStart)
+            .append("spendingsMultiplier", spendingsMultiplier);
     }
 }

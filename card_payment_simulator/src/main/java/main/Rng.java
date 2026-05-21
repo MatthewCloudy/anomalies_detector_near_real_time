@@ -22,8 +22,14 @@ public class Rng {
     public static boolean chance(int numerator, int denominator) { return RANDOM.nextInt(denominator) < numerator; }
     public static boolean chance(double chance) { return RANDOM.nextDouble() < chance; }
 
+    public static double settleChance(double base, double stdev) {
+        if (base == 0.0) return 0.0;
+        return Math.clamp(gauss(base, stdev), 0.0, 1.0);
+    }
+
     public static <T> T pick(T[] array) { return array[RANDOM.nextInt(array.length)]; }
     public static int pick(int[] array) { return array[RANDOM.nextInt(array.length)]; }
+    public static double pick(double[] array) { return array[RANDOM.nextInt(array.length)]; }
 
     public static Location polishLocation() {
         return new Location(new Location(54.1d, 14.5d, 2.0d), new Location(49.9d, 23.2d, 2.0d));
