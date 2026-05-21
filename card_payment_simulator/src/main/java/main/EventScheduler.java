@@ -2,14 +2,11 @@ package main;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.util.*;
 
 import static main.Locations.*;
 
 public class EventScheduler {
     public record Event (EventType type, Location location) {}
-
-    protected static final Random RANDOM = new Random();
 
     protected final boolean isEmployed;
     protected final Event eventNone;
@@ -26,13 +23,9 @@ public class EventScheduler {
     protected final int businessTripLength;
     protected final double globalBusinessTripChance;
 
-    protected static int selectOption(int[] options) {
-        return options[RANDOM.nextInt(options.length)];
-    }
-
     protected static double settleChance(double base) {
         if (base == 0.0) return 0.0;
-        return Math.clamp(RANDOM.nextGaussian() * 0.25 + base, 0.0, 1.0);
+        return Math.clamp(Rng.gauss(base, 0.25), 0.0, 1.0);
     }
 
     protected void resetEvent(LocalDate date) {
@@ -52,11 +45,11 @@ public class EventScheduler {
         this.eventWork = new Event(EventType.WORK, nearestPolishCity(home));
         resetEvent(LocalDate.MIN);
 
-        this.anyTravelChance          = settleChance((double) selectOption(travels) / 52.0d);
-        this.travelsLength            = selectOption(travelsLengths);
+        this.anyTravelChance          = settleChance((double) Rng.pick(travels) / 52.0d);
+        this.travelsLength            = Rng.pick(travelsLengths);
         this.globalTravelChance       = settleChance(globalTravelChance);
-        this.anyBusinessTripChance    = settleChance((double) selectOption(businessTrips) / 52.0d);
-        this.businessTripLength       = selectOption(businessTripLengths);
+        this.anyBusinessTripChance    = settleChance((double) Rng.pick(businessTrips) / 52.0d);
+        this.businessTripLength       = Rng.pick(businessTripLengths);
         this.globalBusinessTripChance = settleChance(globalBusinessTripChance);
     }
 
@@ -67,19 +60,15 @@ public class EventScheduler {
         // event generation only on mondays
         if (date.getDayOfWeek() != DayOfWeek.MONDAY) { return event; }
 
-        if (RANDOM.nextDouble() < anyTravelChance) {
+        if (Rng.chance(anyTravelChance)) {
             until = date.plusDays(travelsLength - 1);
-            Location[] pool = RANDOM.nextDouble() < globalTravelChance
-                ? GLOBAL_TRAVEL_DESTINATIONS
-                : POLISH_TRAVEL_DESTINATIONS;
-            event = new Event(EventType.TRAVEL, pool[RANDOM.nextInt(pool.length)]);
+            Location[] pool = Rng.chance(globalTravelChance) ? GLOBAL_TRAVEL_DESTINATIONS : POLISH_TRAVEL_DESTINATIONS;
+            event = new Event(EventType.TRAVEL, Rng.pick(pool));
         }
-        else if (RANDOM.nextDouble() < anyBusinessTripChance) {
+        else if (Rng.chance(anyBusinessTripChance)) {
             until = date.plusDays(businessTripLength - 1);
-            Location[] pool = RANDOM.nextDouble() < globalBusinessTripChance
-                ? GLOBAL_CITIES
-                : POLISH_CITIES;
-            event = new Event(EventType.BUSINESS_TRIP, pool[RANDOM.nextInt(pool.length)]);
+            Location[] pool = Rng.chance(globalBusinessTripChance) ? GLOBAL_CITIES : POLISH_CITIES;
+            event = new Event(EventType.BUSINESS_TRIP, Rng.pick(pool));
         }
 
         return event;

@@ -1,10 +1,8 @@
 package main;
 
 import java.time.*;
-import java.util.Random;
 
 public abstract class User {
-    protected static final Random RANDOM = new Random();
     protected static long lastId = 0;
 
     protected long id;

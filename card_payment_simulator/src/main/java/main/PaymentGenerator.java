@@ -1,13 +1,9 @@
 package main;
 
 import java.time.*;
-import java.util.Random;
-
 import static main.EventType.*;
 
 public class PaymentGenerator {
-    protected static final Random RANDOM = new Random();
-
     protected final double dailySmallPayments;
     protected final double dailyMediumPayments;
     protected final double dailyBigPayments;
@@ -24,28 +20,16 @@ public class PaymentGenerator {
         this.spendingsMultiplier = spendingsMultiplier;
     }
 
-    public static int nextPoisson(double lambda) {
-        double l = Math.exp(-lambda);
-        int k = 0;
-        double p = 1.0;
-
-        do { k++; p *= RANDOM.nextDouble(); } while (p > l);
-
-        return k - 1;
-    }
-
     protected LocalDateTime buildTimestamp(LocalDate date, boolean isTimeStructured) {
-        int quarters;
-        if (isTimeStructured) { quarters = 8 * 4 + nextPoisson(2.0d) + 1; }
-        else                  { quarters = RANDOM.nextInt(16 * 4); }
+        double hours = dayStart;
+        if (isTimeStructured) { hours += Math.clamp(Rng.gauss(9.75, 0.25), 9.25, 16.0); }
+        else                  { hours += Rng.uniform(0.0, 16.0); }
 
-        int minutes = dayStart * 60 + Math.min(quarters, 16 * 4 - 1) * 15;
+        long nanosPerDay = 24L * 60L * 60L * 1000000000L;
+        long nanos = (long) (hours / 24.0 * nanosPerDay);
 
-        long nanos = (long) RANDOM.nextDouble(minutes, minutes + 15) * 60000000000L;
-        long nanosOfDay = nanos % (24L * 60L * 60L * 1000000000L);
-
-        LocalDate actualDate = (nanos == nanosOfDay) ? date : date.plusDays(1);
-        LocalTime time = LocalTime.ofNanoOfDay(nanosOfDay);
+        LocalDate actualDate = (hours < 24.0) ? date : date.plusDays(1);
+        LocalTime time = LocalTime.ofNanoOfDay(nanos % nanosPerDay);
         return LocalDateTime.of(actualDate, time);
     }
 
@@ -64,9 +48,9 @@ public class PaymentGenerator {
 
         double multiplier = spendingsMultiplier * travelSpendingsMultiplier;
 
-        int smallPayments = nextPoisson(dailySmallPayments * travelFrequencyMultiplier);
-        int mediumPayments = nextPoisson(dailyMediumPayments * travelFrequencyMultiplier);
-        int bigPayments = nextPoisson(dailyBigPayments * travelFrequencyMultiplier);
+        int smallPayments = Rng.poisson(dailySmallPayments * travelFrequencyMultiplier);
+        int mediumPayments = Rng.poisson(dailyMediumPayments * travelFrequencyMultiplier);
+        int bigPayments = Rng.poisson(dailyBigPayments * travelFrequencyMultiplier);
 
         int bigMediumPayments = bigPayments + mediumPayments;
         int allPayments = bigMediumPayments + smallPayments;
@@ -77,9 +61,9 @@ public class PaymentGenerator {
         Payment[] payments = new Payment[allPayments];
 
         for (int i = 0; i < allPayments; i++) {
-            if (i < bigPayments)            { amount = 1000.0 + RANDOM.nextDouble()   * 9000.0; }
-            else if (i < bigMediumPayments) { amount = 200.0  + RANDOM.nextGaussian() * 50.0; }
-            else                            { amount = 50.0   + RANDOM.nextGaussian() * 30.0; }
+            if (i < bigPayments)            { amount = Rng.uniform(1000, 10000); }
+            else if (i < bigMediumPayments) { amount = Rng.gauss(200, 50); }
+            else                            { amount = Rng.gauss(50, 30); }
             amount = Math.max(1.0, amount * multiplier);
 
             boolean isTimeStructured = i < bigMediumPayments && (event.type() == WORK || event.type() == BUSINESS_TRIP);

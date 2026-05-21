@@ -1,27 +1,24 @@
 package main;
 
 import java.time.LocalDate;
-
 import static main.Locations.POLISH_CITIES;
 
 public class StandardUser extends User {
     public StandardUser() {
         super();
 
-        int dayStart = (int) Math.clamp(RANDOM.nextGaussian() * 2.0d + 7.5d, 4.0d, 11.0d);
-        double spendingsMultiplier = Math.clamp(RANDOM.nextGaussian() * 0.2d + 1.0d, 0.5d, 1.5d);
+        int dayStart = Math.clamp((long) Rng.gauss(7.5, 2), 4, 11);
+        double spendingsMultiplier = Math.clamp(Rng.gauss(1, 0.2), 0.5, 5);
 
-        long cardLimit = Math.clamp((long) (RANDOM.nextGaussian() * 500.0d + 500.0d), 100, 10000);
+        long cardLimit = Math.clamp((long) Rng.gauss(500, 500), 100, 10000);
         long cardLimitGr = cardLimit * (long) spendingsMultiplier / 100 * 10000;
 
         this.cards = new PaymentCard[]{new PaymentCard(id, cardLimitGr)};
 
-        Location home = RANDOM.nextInt(2) == 1
-            ? Location.randomPolishLocation()
-            : POLISH_CITIES[RANDOM.nextInt(POLISH_CITIES.length)];
+        Location home = Rng.chance(1, 2) ? Rng.polishLocation() : Rng.pick(POLISH_CITIES);
 
         this.scheduler = new EventScheduler(
-            RANDOM.nextInt(3) != 1,                      // employed
+            Rng.chance(2, 3),                            // employed
             home,                                        // home
             new int[]{0, 0, 1, 1, 1, 1, 2,  2,  3,  4},  // yearly travels
             new int[]{7, 7, 7, 7, 7, 7, 14, 14, 14, 14}, // travel lengths

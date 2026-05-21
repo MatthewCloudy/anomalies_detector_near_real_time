@@ -6,10 +6,10 @@ public class TravelingUser extends User {
     public TravelingUser() {
         super();
 
-        int dayStart = (int) Math.clamp(RANDOM.nextGaussian() * 2.0d + 7.5d, 4.0d, 11.0d);
-        double spendingsMultiplier = Math.clamp(RANDOM.nextGaussian() + 2.0d, 0.5d, 5.0d);
+        int dayStart = Math.clamp((long) Rng.gauss(7.5, 2), 4, 11);
+        double spendingsMultiplier = Math.clamp(Rng.gauss(2, 1), 0.5d, 5.0d);
 
-        long cardLimit = Math.clamp((long) (RANDOM.nextGaussian() * 500.0d + 500.0d), 100, 10000);
+        long cardLimit = Math.clamp((long) Rng.gauss(500, 500), 100, 10000);
         long cardLimitGr = cardLimit * (long) spendingsMultiplier / 100 * 10000;
 
         this.cards = new PaymentCard[]{
@@ -20,8 +20,8 @@ public class TravelingUser extends User {
         };
 
         this.scheduler = new EventScheduler(
-            RANDOM.nextInt(2) == 1,                         // employed
-            Location.randomPolishLocation(),                // home
+            Rng.chance(1, 2),                               // employed
+            Rng.polishLocation(),                           // home
             new int[]{4, 4, 5, 6, 7, 8, 8, 10, 12, 12},     // yearly travels
             new int[]{7, 7, 7, 14, 14, 14, 14, 28, 28, 28}, // travel lengths
             0.8,                                            // chance for international travel
@@ -40,7 +40,5 @@ public class TravelingUser extends User {
     }
 
     @Override
-    protected PaymentCard getCard(LocalDate date, EventScheduler.Event event) {
-        return cards[RANDOM.nextInt(cards.length)];
-    }
+    protected PaymentCard getCard(LocalDate date, EventScheduler.Event event) { return Rng.pick(cards); }
 }

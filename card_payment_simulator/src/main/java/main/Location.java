@@ -1,18 +1,15 @@
 package main;
 
 import java.time.LocalDateTime;
-import java.util.Random;
 
 public class Location {
-    protected static final Random RANDOM = new Random();
-
     protected final double latitude;
     protected final double longitude;
     protected final double timezoneOffset;
 
     public Location() {
-        this.latitude = -90.0d + RANDOM.nextDouble() * 180.0d;
-        this.longitude = -180.0d + RANDOM.nextDouble() * 360.0d;
+        this.latitude = Rng.gauss(-90.0d, 180.0d);
+        this.longitude = Rng.gauss(-180.0d, 360.0d);
         this.timezoneOffset = Math.round(longitude / 15.0d);
     }
 
@@ -23,8 +20,8 @@ public class Location {
     }
 
     public Location(Location center, double stdevLat, double stdevLon) {
-        this.latitude = center.latitude + RANDOM.nextGaussian() * stdevLat;
-        this.longitude = center.longitude + RANDOM.nextGaussian() * stdevLon;
+        this.latitude = Rng.gauss(center.latitude, stdevLat);
+        this.longitude = Rng.gauss(center.longitude, stdevLon);
         this.timezoneOffset = center.timezoneOffset;
     }
 
@@ -37,8 +34,8 @@ public class Location {
         double minLon = Math.min(a.longitude, b.longitude);
         double maxLon = Math.max(a.longitude, b.longitude);
 
-        this.latitude = minLat + RANDOM.nextDouble() * (maxLat - minLat);
-        this.longitude = minLon + RANDOM.nextDouble() * (maxLon - minLon);
+        this.latitude = Rng.uniform(minLat, maxLat);
+        this.longitude = Rng.uniform(minLon, maxLon);
         this.timezoneOffset = timezoneOffset;
     }
 
@@ -70,12 +67,5 @@ public class Location {
 
     public LocalDateTime normalizeTime(LocalDateTime localDateTime) {
         return localDateTime.minusMinutes((long) timezoneOffset * 60);
-    }
-
-    public static Location randomPolishLocation() {
-        return new Location(
-            new Location(54.1, 14.5, 2),
-            new Location(49.9, 23.2, 2)
-        );
     }
 }
