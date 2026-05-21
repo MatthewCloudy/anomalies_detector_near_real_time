@@ -10,15 +10,15 @@ import org.bson.Document;
 public class Payment {
     protected final PaymentCard card;
     protected final long amountGr;
-    protected final LocalDateTime dateTime;
+    protected final LocalDateTime localTime;
     protected final LocalDateTime utcTime;
     protected final Location location;
 
-    public Payment(PaymentCard card, double amount, LocalDateTime dateTime, Location location) {
+    public Payment(PaymentCard card, double amount, LocalDateTime localTime, Location location) {
         this.card = card;
         this.amountGr = (long) (amount * 100);
-        this.dateTime = dateTime;
-        this.utcTime = location.normalizeTime(dateTime);
+        this.localTime = localTime;
+        this.utcTime = location.normalizeTime(localTime);
         this.location = location;
     }
 
@@ -29,7 +29,7 @@ public class Payment {
             .append("userId", card.getUserId())
             .append("remainingLimitGr", card.getCurrentLimitGr())
             .append("amountGr", amountGr)
-            .append("localMsEpoch", dateTime.toInstant(ZoneOffset.UTC).toEpochMilli())
+            .append("localMsEpoch", localTime.toInstant(ZoneOffset.UTC).toEpochMilli())
             .append("utcMsEpoch", utcTime.toInstant(ZoneOffset.UTC).toEpochMilli())
             .append("latitude", location.getLatitude())
             .append("longitude", location.getLongitude());

@@ -6,7 +6,7 @@ import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.bson.Document;
-
+import tools.jackson.databind.ObjectMapper;
 import java.time.Duration;
 import java.util.*;
 
@@ -14,7 +14,9 @@ public class KafkaHandler { // hardcoded, treat as an extension of Main
     private final KafkaProducer<String, String> producer;
     private final KafkaConsumer<String, String> consumer;
 
-    private final ArrayDeque<String> pendingCommands = new ArrayDeque<>(List.of(new String[]{"aaa"})); // TODO empty later
+    private final ObjectMapper objectMapper;
+
+    private final ArrayDeque<String> pendingCommands = new ArrayDeque<>();
 
     private KafkaProducer<String, String> createProducer() {
         Properties producerProps = new Properties();
@@ -39,11 +41,12 @@ public class KafkaHandler { // hardcoded, treat as an extension of Main
     public KafkaHandler() {
         this.producer = createProducer();
         this.consumer = createConsumer();
+        this.objectMapper = new ObjectMapper();
     }
 
-    public String pollCommand() {
+    public Command pollCommand() {
         while (true) {
-            if (!pendingCommands.isEmpty()) { return pendingCommands.poll(); }
+            if (!pendingCommands.isEmpty()) { return objectMapper.readValue(pendingCommands.poll(), Command.class); }
 
             ConsumerRecords<String, String> records = consumer.poll(Duration.ofMillis(1000));
             for (ConsumerRecord<String, String> record : records) {

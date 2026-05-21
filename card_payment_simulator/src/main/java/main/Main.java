@@ -12,13 +12,16 @@ public class Main {
         User[] users = mongo.loadUsers();
         LocalDate date = mongo.loadDate();
         Payment.Executor executor = new Payment.Executor(10000);
+        FraudGenerator fraudGenerator = new FraudGenerator(users);
 
-        String command = kafka.pollCommand();
-        while (!"close".equalsIgnoreCase(command)) {
+        Command command = kafka.pollCommand();
+        while (!command.isShutdown()) {
             for (User user : users) {
                 user.newDay(date);
                 executor.addPayments(user.getPayments());
             }
+            command.appendFraudPayments(executor, fraudGenerator);
+
             ArrayList<Document> documents = executor.executeAll();
 
             mongo.sendPayments(documents);
@@ -34,7 +37,3 @@ public class Main {
         mongo.close();
     }
 }
-
-// TODO test stuff
-// data might not always have timestamps in order
-// load commands from kafka and inject FraudPayments

@@ -79,6 +79,10 @@ public class Location {
         return localDateTime.minusMinutes((long) timezoneOffset * 60);
     }
 
+    public LocalDateTime localizeTime(LocalDateTime utcDateTime) {
+        return utcDateTime.plusMinutes((long) timezoneOffset * 60);
+    }
+
     public Document serialize() {
         return new Document()
             .append("latitude", latitude)
