@@ -22,7 +22,7 @@ public class MongoHandler { // hardcoded, treat as an extension of Main
 
     private void initializeMongo() {
         userCollection.createIndex(Indexes.ascending("userId"), new IndexOptions().unique(true));
-        userCollection.createIndex(Indexes.ascending("cardId"), new IndexOptions().unique(true));
+        userCollection.createIndex(Indexes.ascending("cards.cardId"), new IndexOptions().unique(true));
 
         paymentCollection.createIndex(Indexes.compoundIndex(Indexes.ascending("cardId"), Indexes.descending("utcTime")));
         paymentCollection.createIndex(Indexes.compoundIndex(Indexes.ascending("userId"), Indexes.descending("utcTime")));
@@ -69,7 +69,10 @@ public class MongoHandler { // hardcoded, treat as an extension of Main
         return LocalDate.parse(Objects.requireNonNull(dateCollection.find().first()).getString("date"));
     }
 
-    public void sendPayments(ArrayList<Document> payments) { paymentCollection.insertMany(payments); }
+    public void sendPayments(ArrayList<Document> payments) {
+        if (payments.isEmpty()) { return; }
+        paymentCollection.insertMany(payments);
+    }
 
     public void updateDate(LocalDate date) {
         dateCollection.updateOne(new Document(), new Document("$set", new Document("date", date.toString())));

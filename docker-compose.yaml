@@ -41,4 +41,5 @@ services:
       MONGODB: mongodb://${MONGO_INITDB_ROOT_USERNAME}:${MONGO_INITDB_ROOT_PASSWORD}@psd_mongodb:27017
 
 volumes:
-  psd_mongodb_data: {}
+  psd_mongodb_data:
+    name: psd_mongodb_data

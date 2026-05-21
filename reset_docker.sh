@@ -3,10 +3,3 @@
 
 docker compose down psd_mongodb psd_kafka psd_generator --rmi local
 docker volume rm psd_mongodb_data
-
-# docker exec -it psd_mongodb mongosh -u mongodb -p password
-# use psd
-# db.payments.find().pretty()
-
-# docker exec -it psd_kafka bash
-# /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic psd_visualizer --from-beginning
