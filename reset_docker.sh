@@ -5,7 +5,7 @@ docker compose down psd_mongodb psd_kafka psd_generator --rmi local
 docker volume rm psd_mongodb_data
 
 # docker exec -it psd_mongodb mongosh -u mongodb -p password
-# use payments_db
+# use psd
 # db.payments.find().pretty()
 
 # docker exec -it psd_kafka bash
