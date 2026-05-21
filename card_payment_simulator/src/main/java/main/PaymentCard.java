@@ -50,5 +50,5 @@ public class PaymentCard {
 
     public boolean canAfford(long amountGr) { return amountGr <= currentLimitGr; }
 
-    public void unregister() { REGISTRY.remove(cardId); }
+    public static void unregisterAll() { REGISTRY.clear(); }
 }

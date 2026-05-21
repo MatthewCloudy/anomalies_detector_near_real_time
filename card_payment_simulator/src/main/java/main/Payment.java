@@ -5,10 +5,9 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import org.bson.Document;
 
 public class Payment {
-    protected static long lastId = 0;
-
     protected final PaymentCard card;
     protected final long amountGr;
     protected final LocalDateTime dateTime;
@@ -23,39 +22,37 @@ public class Payment {
         this.location = location;
     }
 
-    protected void execute() {
-        long paymentId = ++lastId;
-
+    protected Document execute() {
         card.trustedWithdraw(amountGr, utcTime);
-
-        String json =
-            "{\n" +
-            "    \"paymentId\": " + paymentId + ",\n" +
-            "    \"cardId\": " + card.getId() + ",\n" +
-            "    \"ownerId\": " + card.getOwnerId() + ",\n" +
-            "    \"remainingLimitGr\": " + card.getCurrentLimitGr() + ",\n" +
-            "    \"amountGr\": " + amountGr + ",\n" +
-            "    \"localMsEpoch\": " + dateTime.toInstant(ZoneOffset.UTC).toEpochMilli() + ",\n" +
-            "    \"utcMsEpoch\": " + utcTime.toInstant(ZoneOffset.UTC).toEpochMilli() + ",\n" +
-            "    \"latitude\": " + location.getLatitude() + ",\n" +
-            "    \"longtitude\": " + location.getLongitude() + ",\n" +
-            "}";
-
-        System.out.println(json); // TODO
+        return new Document()
+            .append("cardId", card.getId())
+            .append("ownerId", card.getOwnerId())
+            .append("remainingLimitGr", card.getCurrentLimitGr())
+            .append("amountGr", amountGr)
+            .append("localMsEpoch", dateTime.toInstant(ZoneOffset.UTC).toEpochMilli())
+            .append("utcMsEpoch", utcTime.toInstant(ZoneOffset.UTC).toEpochMilli())
+            .append("latitude", location.getLatitude())
+            .append("longitude", location.getLongitude());
     }
 
     public static class Executor {
-        // simulated payments are mass created per day and have to be sorted before sending
-        ArrayList<Payment> payments;
+        protected final ArrayList<Payment> payments;
 
         public Executor(int expectedSize) { payments = new ArrayList<>(expectedSize); }
 
         public void addPayments(Payment[] payments) { Collections.addAll(this.payments, payments); }
 
-        public void executeAll() {
+        public ArrayList<Document> executeAll() {
+            ArrayList<Document> documents = new ArrayList<>(payments.size());
             payments.sort(Comparator.comparing(p -> p.utcTime));
-            for (Payment payment : payments) { payment.execute(); }
+
+            for (Payment payment : payments) {
+                Document d = payment.execute();
+                if (d != null) { documents.add(d); }
+            }
+
             payments.clear();
+            return documents;
         }
     }
 }

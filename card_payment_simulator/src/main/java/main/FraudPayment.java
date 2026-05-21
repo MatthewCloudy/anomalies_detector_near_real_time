@@ -1,5 +1,7 @@
 package main;
 
+import org.bson.Document;
+
 import java.time.LocalDateTime;
 
 public class FraudPayment extends Payment {
@@ -8,5 +10,8 @@ public class FraudPayment extends Payment {
     }
 
     @Override
-    public void execute() { if (card.canAfford(amountGr)) { super.execute(); } }
+    public Document execute() {
+        if (!card.canAfford(amountGr)) { return null; }
+        return super.execute();
+    }
 }

@@ -1,1 +1,8 @@
 # PSD 2026L
+
+# .env
+
+```
+MONGO_INITDB_ROOT_USERNAME=mongodb
+MONGO_INITDB_ROOT_PASSWORD=password
+```
