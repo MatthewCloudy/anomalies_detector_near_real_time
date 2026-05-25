@@ -1,0 +1,6 @@
+/home/mateusz/psd-2026l/anomaly_detector/src/main/java/main/App.java
+/home/mateusz/psd-2026l/anomaly_detector/src/main/java/main/flink/AnomalyDetection.java
+/home/mateusz/psd-2026l/anomaly_detector/src/main/java/main/model/Anomaly.java
+/home/mateusz/psd-2026l/anomaly_detector/src/main/java/main/model/AnomalyType.java
+/home/mateusz/psd-2026l/anomaly_detector/src/main/java/main/model/PaymentEvent.java
+/home/mateusz/psd-2026l/anomaly_detector/src/main/java/main/stats/CardStats.java

@@ -1,3 +1,10 @@
+networks:
+  psd_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+
 services:
   psd_mongodb:
     image: mongo:7
@@ -10,6 +17,8 @@ services:
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD}
     volumes:
       - psd_mongodb_data:/data/db
+    networks:
+      psd_net:
 
   psd_kafka:
     image: apache/kafka:4.3.0
@@ -26,6 +35,8 @@ services:
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    networks:
+      psd_net:
 
   psd_generator:
     build:
@@ -39,6 +50,77 @@ services:
     environment:
       KAFKA: psd_kafka:9092
       MONGODB: mongodb://${MONGO_INITDB_ROOT_USERNAME}:${MONGO_INITDB_ROOT_PASSWORD}@psd_mongodb:27017
+    networks:
+      psd_net:
+
+  psd_jobmanager:
+    image: flink:1.20.1
+    container_name: psd_jobmanager
+    command: jobmanager
+    ports:
+      - "8081:8081"
+      - "6123:6123"
+    environment:
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: 172.28.0.10
+        jobmanager.bind-host: 0.0.0.0
+        rest.address: 0.0.0.0
+        rest.bind-address: 0.0.0.0
+        env.java.opts.all: -Djava.net.preferIPv4Stack=true
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/6123'"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    volumes:
+      - ./anomaly_detector/target:/opt/flink/usrlib
+    depends_on:
+      - psd_kafka
+      - psd_mongodb
+    networks:
+      psd_net:
+        ipv4_address: 172.28.0.10
+
+  psd_taskmanager:
+    image: flink:1.20.1
+    container_name: psd_taskmanager
+    command: taskmanager
+    restart: unless-stopped
+    environment:
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: 172.28.0.10
+        taskmanager.bind-host: 0.0.0.0
+        taskmanager.host: 172.28.0.11
+        env.java.opts.all: -Djava.net.preferIPv4Stack=true
+    depends_on:
+      psd_jobmanager:
+        condition: service_healthy
+      psd_kafka:
+        condition: service_started
+    networks:
+      psd_net:
+        ipv4_address: 172.28.0.11
+
+  psd_anomaly_detector:
+    build:
+      context: ./anomaly_detector
+      dockerfile: Dockerfile
+    container_name: psd_anomaly_detector
+    restart: on-failure
+    depends_on:
+      psd_kafka:
+        condition: service_started
+      psd_jobmanager:
+        condition: service_healthy
+      psd_taskmanager:
+        condition: service_started
+    environment:
+      KAFKA: psd_kafka:9092
+      FLINK_JOBMANAGER: psd_jobmanager
+      FLINK_PORT: "8081"
+    networks:
+      psd_net:
 
 volumes:
   psd_mongodb_data:
