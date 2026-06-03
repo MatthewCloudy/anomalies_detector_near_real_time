@@ -1,9 +1,10 @@
 package main.flink;
 
 import main.model.Anomaly;
-import main.model.AnomalyType;
 import main.model.PaymentEvent;
 import main.stats.CardStats;
+import org.apache.flink.api.common.state.ListState;
+import org.apache.flink.api.common.state.ListStateDescriptor;
 import org.apache.flink.api.common.state.ValueState;
 import org.apache.flink.api.common.state.ValueStateDescriptor;
 import org.apache.flink.configuration.Configuration;
@@ -11,14 +12,15 @@ import org.apache.flink.streaming.api.functions.KeyedProcessFunction;
 import org.apache.flink.util.Collector;
 
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.Arrays;
 import java.util.List;
 
 public class AnomalyDetection extends KeyedProcessFunction<Long, PaymentEvent, Anomaly> {
-    private static final double THRESHOLD_STD_DEV = 3.0;
-    private static final int THRESHOLD_COUNT = 10;
-
     private ValueState<CardStats> cardStatsState;
+    private ListState<Long> transactionTimestampsState;
+    private ListState<PaymentPoint> sameLocationHistoryState;
+    private ListState<Long> burstAlertedTimestampsState;
+    private List<AnomalyRule> rules;
 
     @Override
     public void open(Configuration parameters) throws Exception {
@@ -26,6 +28,25 @@ public class AnomalyDetection extends KeyedProcessFunction<Long, PaymentEvent, A
         ValueStateDescriptor<CardStats> descriptor = 
             new ValueStateDescriptor<>("cardStats", CardStats.class);
         cardStatsState = getRuntimeContext().getState(descriptor);
+
+        ListStateDescriptor<Long> timestampsDescriptor =
+            new ListStateDescriptor<>("transactionTimestamps", Long.class);
+        transactionTimestampsState = getRuntimeContext().getListState(timestampsDescriptor);
+
+        ListStateDescriptor<PaymentPoint> sameLocationDescriptor =
+            new ListStateDescriptor<>("sameLocationHistory", PaymentPoint.class);
+        sameLocationHistoryState = getRuntimeContext().getListState(sameLocationDescriptor);
+
+        ListStateDescriptor<Long> burstAlertedDescriptor =
+            new ListStateDescriptor<>("burstAlertedTimestamps", Long.class);
+        burstAlertedTimestampsState = getRuntimeContext().getListState(burstAlertedDescriptor);
+
+        rules = Arrays.asList(
+            new HighAmountRule(),
+            new LocationShiftRule(),
+            new HighFrequencyRule(transactionTimestampsState),
+            new SameLocationBurstRule(sameLocationHistoryState, burstAlertedTimestampsState)
+        );
     }
 
     @Override
@@ -36,12 +57,11 @@ public class AnomalyDetection extends KeyedProcessFunction<Long, PaymentEvent, A
             cardStats = new CardStats(event.getCardId(), event.getUserId());
         }
 
-        // Detect anomalies using various rules
+        // Detect anomalies using rule implementations
         List<Anomaly> detectedAnomalies = new ArrayList<>();
-        
-        detectedAnomalies.addAll(detectHighAmount(event, cardStats));
-        // detectedAnomalies.addAll(detectLocationShift(event, cardStats));
-        // detectedAnomalies.addAll(detectHighFrequency(event, cardStats));
+        for (AnomalyRule rule : rules) {
+            detectedAnomalies.addAll(rule.detect(event, cardStats));
+        }
 
         // Update card statistics after detection
         cardStats.update(event);
@@ -53,34 +73,4 @@ public class AnomalyDetection extends KeyedProcessFunction<Long, PaymentEvent, A
         }
     }
 
-    private List<Anomaly> detectHighAmount(PaymentEvent event, CardStats stats) {
-        List<Anomaly> anomalies = new ArrayList<>();
-        if (stats.getCount() < THRESHOLD_COUNT) {
-            return anomalies;
-        }
-        double stdDev = stats.getStdDevAmountGr();
-        if (stdDev == 0) {
-            return anomalies;
-        }
-        double zScore = (event.getAmountGr() - stats.getAverageAmountGr()) / stdDev;
-        if (zScore > THRESHOLD_STD_DEV) {
-            anomalies.add(new Anomaly(
-                event.getCardId(),
-                event.getUserId(),
-                event.getUtcMsEpoch(),
-                System.currentTimeMillis(),
-                new ArrayList<>(Collections.singletonList(AnomalyType.HIGH_AMOUNT)),
-                "High amount",
-                zScore,
-                event.getAmountGr(),
-                event.getRemainingLimitGr(),
-                event.getLatitude(),
-                event.getLongitude(),
-                event.getLocalMsEpoch()
-            ));
-        }
-        return anomalies;
-    }
-    // private List<Anomaly> detectLocationShift(PaymentEvent event, CardStats stats) { ... }
-    // private List<Anomaly> detectHighFrequency(PaymentEvent event, CardStats stats) { ... }
 }

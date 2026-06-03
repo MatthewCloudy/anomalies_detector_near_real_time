@@ -12,6 +12,9 @@ public class FraudPayment extends Payment {
     @Override
     public Document execute() {
         if (!card.canAfford(amountGr)) { return null; }
-        return super.execute();
+        Document document = super.execute();
+        document.put("isFraud", true);
+        document.put("groundTruth", true);
+        return document;
     }
 }

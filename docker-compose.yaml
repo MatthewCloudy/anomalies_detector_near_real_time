@@ -1,3 +1,5 @@
+version: '2.4'
+
 networks:
   psd_net:
     driver: bridge
@@ -35,6 +37,16 @@ services:
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    networks:
+      psd_net:
+
+  psd_kafka_init:
+    image: apache/kafka:4.3.0
+    container_name: psd_kafka_init
+    depends_on:
+      - psd_kafka
+    entrypoint: ["sh", "-c"]
+    command: ["for topic in psd_visualizer psd_analyzer psd_anomalies psd_generator; do /opt/kafka/bin/kafka-topics.sh --bootstrap-server psd_kafka:9092 --create --if-not-exists --replication-factor 1 --partitions 1 --topic \"$$topic\"; done"]
     networks:
       psd_net:
 
@@ -119,6 +131,43 @@ services:
       KAFKA: psd_kafka:9092
       FLINK_JOBMANAGER: psd_jobmanager
       FLINK_PORT: "8081"
+    networks:
+      psd_net:
+
+  psd_visualizer_consumer:
+    build:
+      context: ./visualizer_consumer
+      dockerfile: Dockerfile
+    container_name: psd_visualizer_consumer
+    restart: unless-stopped
+    depends_on:
+      psd_kafka_init:
+        condition: service_completed_successfully
+      psd_mongodb:
+        condition: service_started
+    environment:
+      KAFKA_BOOTSTRAP: psd_kafka:9092
+      VISUALIZER_TOPIC: psd_visualizer
+      ALARM_TOPIC: psd_anomalies
+      MONGO_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME}:${MONGO_INITDB_ROOT_PASSWORD}@psd_mongodb:27017
+      MONGO_DB: psd_visualizer
+    networks:
+      psd_net:
+
+  psd_visualizer_app:
+    build:
+      context: ./visualizer_app
+      dockerfile: Dockerfile
+    container_name: psd_visualizer_app
+    restart: unless-stopped
+    ports:
+      - "8501:8501"
+    depends_on:
+      psd_mongodb:
+        condition: service_started
+    environment:
+      MONGO_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME}:${MONGO_INITDB_ROOT_PASSWORD}@psd_mongodb:27017
+      MONGO_DB: psd_visualizer
     networks:
       psd_net:
 

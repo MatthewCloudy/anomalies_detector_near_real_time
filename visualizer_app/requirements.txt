@@ -1,0 +1,8 @@
+streamlit
+streamlit-autorefresh
+pymongo
+python-dotenv
+pandas
+plotly
+folium
+streamlit-folium

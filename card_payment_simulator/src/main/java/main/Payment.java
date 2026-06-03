@@ -32,7 +32,9 @@ public class Payment {
             .append("localMsEpoch", localTime.toInstant(ZoneOffset.UTC).toEpochMilli())
             .append("utcMsEpoch", utcTime.toInstant(ZoneOffset.UTC).toEpochMilli())
             .append("latitude", location.getLatitude())
-            .append("longitude", location.getLongitude());
+            .append("longitude", location.getLongitude())
+            .append("isFraud", false)
+            .append("groundTruth", false);
     }
 
     public static class Executor {
