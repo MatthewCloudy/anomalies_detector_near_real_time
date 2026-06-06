@@ -1,5 +1,5 @@
 % !TeX spellcheck = pl_PL
-% !TeX program = xelatex
+%!TeX program = xelatex
 \documentclass[11pt,a4paper]{article}
 
 \usepackage{fontspec}
@@ -31,10 +31,18 @@
 	\author{Mateusz Chmurzyński, Kacper Kowalczyk}
 	\maketitle
 	
-	\section{Opis komponentów}
-		\subsection{Generator kart płatniczych}
-			aaa
-		
+	\section{Architektura rozwiązania}
+        \subsection{Schemat architektury}
+        Schemat architektury przedstawiony jest na rysunku \ref{fig:architektura}. Elementy systemu uruchamiane są jako odpowiednie kontenery Dockera.
+
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=0.85\linewidth]{architektura.png}
+            \caption{Architektura rozwiązania}
+            \label{fig:architektura}
+        \end{figure}
+        
+		\subsection{Generator danych}
 			Profile lokalizacji:
 			\begin{itemize}
 			    \item zwykli ludzie (90\%) -- mieszkają w mieście lub na wsi (dojeżdżając do pracy do miasta), okazjonalnie jadą na wakacje;
@@ -64,4 +72,34 @@
 				\item preferencje symulowanych osób (godziny aktywności, wydatki, podróże), terminy urlopów i delegacji czy czas i wartość płatności są ustalane z elementem losowości;
 				\item dane z generatora mają znacznik czasowy dla UTC i czasu lokalnego w celu uproszczenia modelu w zakresie przekształcania stref czasowych.
 			\end{itemize}
+        \subsection{Broker}
+        Broker zrealizowany jest z użyciem Apache Kafka. Zawiera 4 topiki:
+        \begin{itemize}
+            \item psd\_generator - użytkownik publikuje tam szczegóły dla generatora danych. Publikując na ten topik odpowiednie wiadomości możemy symulować generatorem płatności prawidłowe oraz nieprawidłowe.
+            \item psd\_analyzer - publikowane są tutaj transakcje kart płatniczych wygenerowane przez generator danych. Topik czytany jest przez detektor anomalii.
+            \item psd\_visualizer - topik dla celów testowych. Publikowane są na nim dane transakcji z dodatkową informacją, czy transakcja jest poprawna czy nie. Konsument danych zapisuje te transakcje do bazy, które wizualizator odczytuje i porównuje z alarmami.
+            \item psd\_anomalies - na ten topik zgłaszane są alarmy dla transakcji podejrzanych, wykrytych przez detektor anomalii.
+        \end{itemize}
+        \subsection{Detektor anomalii}
+        Detektor anomalii jest aplikacją Flink napisaną w Javie. Detektor opiera się na regułach, które służą wykrywaniu podejrznych transakcji. Zaimplementowane reguły to:
+        \begin{itemize}
+            \item HIGH\_AMOUNT - reguła wykorzystuje średnią i wariancję online, zaczyna działać od 25 transakcji i powyżej transakcji 500 zł. Jeżeli transakcja odbiega ponad 5 odchyleń standardowych od średniej - alarm.
+            \item LOCATION\_SHIFT - analizowane są dwie występujące po sobie transakcje dla tej samej karty, alarm jest zgłaszany gdy pojawi się niemożliwy fizycznie skok z miejsca na miejsce analizując prędkość i dodatkowe warunki.
+            \item HIGH\_FREQUENCY - 6 lub więcej płatności w oknie 30 minut powoduje alarm.
+            \item SAME\_LOCATION\_BURST - szuka w oknie 24 godzin 8 transakcji bliskich geograficznie o podobnych wartościach, gdzie każda stanowi 7\% limitu i zgłasza alarm.
+        \end{itemize}
+        W ramach pamięci cache wykorzystano stany Flinka, które zbierają informacje dla każdej karty. Stany Flinka można w przyszłości utrwalać, aby trwale zapisywać statystyki karty. Wykorzystane stany obejmują
+        \begin{itemize}
+            \item cardStatsState - liczba transakcji, średnia i wariancja online, ostatnia lokalizacja i czas, korzystają z niego HIGH\_AMOUNT i LOCATION\_SHIFT
+            \item transactionTimestampState - lista ostatnich znaczników czasowych płatności na karcie, korzysta z niej reguła HIGH\_FREQUENCY
+            \item sameLocationHistoryState - historia płatności z ostatnich 24 godzin dla karty, koszysta z niej reguła SAME\_LOCATION\_BURST
+            \item burstAlertedTimestampState - pomocniczy przy regule SAME\_LOCATION\_BURST, przechowuje które płatności już dostały alarm
+        \end{itemize}
+        \subsection{Baza danych}
+        Do realizacji bazy danych wykorzystano bazę MongoDB. Przechowywane są w niej szczegóły użytkowników, transakcje i alarmy. Z bazy danych korzystają generator danych oraz wizualizator.
+        \subsection{Konsument danych}
+        Aplikacja Python zapisująca transakcje i alarmy do bazy danych odczytywane z topików psd\_visualizer i psd\_anomalies.
+        \subsection{Wizualizator}
+        Aplikacja z wykorzystaniem Python i Streamlit. Pełni dwie funkcje - prezentuje szczegóły zgłoszonych alarmów oraz prezentuje testy działania systemu. Wyliczane są statystyki poprawności złoszonych alarmów m. in. takie jak dokładność, macierz pomyłek, precyzja, czułość i inne.
+    \section{Testy systemu}
 \end{document}
