@@ -1,0 +1,8 @@
+streamlit
+kafka-python
+pymongo
+python-dotenv
+streamlit-autorefresh
+plotly
+pandas
+numpy

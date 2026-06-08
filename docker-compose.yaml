@@ -171,6 +171,43 @@ services:
     networks:
       psd_net:
 
+  psd_test_visualizer:
+    build:
+      context: ./test_visualizer
+      dockerfile: Dockerfile
+    container_name: test_visualizer
+    restart: unless-stopped
+    ports:
+      - "8502:8502"
+    depends_on:
+      psd_kafka:
+        condition: service_started
+      psd_mongodb:
+        condition: service_started
+    environment:
+      KAFKA_BOOTSTRAP: psd_kafka:9092
+      VISUALIZER_TOPIC: psd_visualizer
+      GENERATOR_TOPIC: psd_generator
+      MONGO_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME}:${MONGO_INITDB_ROOT_PASSWORD}@psd_mongodb:27017
+      MONGO_DB: psd
+      MONGO_COLLECTION_VISUALIZER: users
+    networks:
+      psd_net:
+
+  psd_kafdrop:
+    image: obsidiandynamics/kafdrop:latest
+    container_name: psd_kafdrop
+    restart: unless-stopped
+    ports:
+      - "9000:9000"
+    environment:
+      KAFKA_BROKERCONNECT: psd_kafka:9092
+      JVM_OPTS: "-Xms32M -Xmx128M"
+    depends_on:
+      - psd_kafka
+    networks:
+      psd_net:
+
 volumes:
   psd_mongodb_data:
     name: psd_mongodb_data
