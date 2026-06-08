@@ -37,7 +37,7 @@ def confusion_pie(metrics: dict) -> go.Figure:
     colors = [COLORS['tp'], COLORS['fp'], COLORS['fn'], COLORS['tn']]
     fig = go.Figure(data=[go.Pie(labels=labels, values=values, hole=0.55, marker=dict(colors=colors))])
     fig.update_traces(textinfo='label+percent', textfont_size=13)
-    fig.update_layout(title='Rozkład wyników', height=320)
+    fig.update_layout(title='Rozkład wyników', height=400)
     return _apply_layout(fig)
 
 
@@ -46,15 +46,15 @@ def confusion_heatmap(metrics: dict) -> go.Figure:
     fig = go.Figure(
         data=go.Heatmap(
             z=z,
-            x=['Pred: alarm', 'Pred: OK'],
-            y=['Prawda: fraud', 'Prawda: OK'],
+            x=['Według analizatora: oszustwo', 'Według analizatora: OK'],
+            y=['W rzeczywistości: oszustwo', 'W rzeczywistości: OK'],
             text=z,
             texttemplate='%{text}',
             colorscale=[[0, '#eff6ff'], [1, '#2563eb']],
             showscale=False,
         )
     )
-    fig.update_layout(title='Macierz pomyłek', height=280)
+    fig.update_layout(title='Macierz pomyłek', height=400)
     return _apply_layout(fig)
 
 
@@ -64,7 +64,7 @@ def accuracy_gauge(accuracy: float) -> go.Figure:
             mode='gauge+number',
             value=accuracy * 100,
             number={'suffix': '%', 'font': {'size': 36}},
-            title={'text': 'Accuracy', 'font': {'size': 14}},
+            title={'text': 'Dokładność', 'font': {'size': 14}},
             gauge={
                 'axis': {'range': [0, 100], 'tickwidth': 1},
                 'bar': {'color': COLORS['primary'], 'thickness': 0.75},
@@ -78,7 +78,7 @@ def accuracy_gauge(accuracy: float) -> go.Figure:
             },
         )
     )
-    fig.update_layout(height=320)
+    fig.update_layout(title='Dokładność', height=400)
     return _apply_layout(fig)
 
 
@@ -96,7 +96,7 @@ def rule_precision_chart(rule_metrics: pd.DataFrame) -> go.Figure | None:
         color_discrete_sequence=[COLORS['primary']],
     )
     fig.update_traces(textposition='outside')
-    fig.update_layout(showlegend=False, yaxis_tickformat='.0%', title='Precyzja per reguła', height=300)
+    fig.update_layout(showlegend=False, yaxis_tickformat='.0%', title='Precyzja dla reguły', height=300)
     return _apply_layout(fig)
 
 
@@ -108,7 +108,7 @@ def rule_volume_chart(rule_metrics: pd.DataFrame) -> go.Figure | None:
         x='rule',
         y=['tp', 'fp'],
         barmode='group',
-        title='TP / FP per reguła',
+        title='TP / FP dla reguły',
         color_discrete_map={'tp': COLORS['tp'], 'fp': COLORS['fp']},
     )
     fig.update_layout(height=300, legend_title_text='')
@@ -123,7 +123,7 @@ def alarms_timeline(alarms: pd.DataFrame) -> go.Figure | None:
     counts = timeline.set_index('time').resample('h').size().reset_index(name='count')
     if counts.empty:
         return None
-    fig = px.area(counts, x='time', y='count', color_discrete_sequence=[COLORS['primary']])
+    fig = px.area(counts, x='time', y='count', labels={'time': 'Czas', 'count': 'Liczba'}, color_discrete_sequence=[COLORS['primary']])
     fig.update_traces(line=dict(width=2))
     fig.update_layout(title='Alarmy w czasie', height=260)
     return _apply_layout(fig)
@@ -137,6 +137,6 @@ def alarms_by_type_chart(alarms: pd.DataFrame) -> go.Figure | None:
     exploded = alarms['types'].apply(normalize_types).explode()
     counts = exploded.value_counts().reset_index()
     counts.columns = ['rule', 'count']
-    fig = px.bar(counts, x='rule', y='count', color='count', color_continuous_scale='Blues')
-    fig.update_layout(showlegend=False, title='Alarmy per typ reguły', height=260, coloraxis_showscale=False)
+    fig = px.bar(counts, x='rule', y='count', color='count', labels={'rule': 'Reguła', 'count': 'Liczba'}, color_continuous_scale='Blues')
+    fig.update_layout(showlegend=False, title='Alarmy dla typu reguły', height=260, coloraxis_showscale=False)
     return _apply_layout(fig)

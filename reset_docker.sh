@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Deletes everything related to the project from Docker. The content in databases is also removed!
 
-docker compose down psd_mongodb psd_kafka psd_generator --rmi local
+docker compose down psd_mongodb psd_kafka psd_kafka_init psd_generator psd_jobmanager psd_taskmanager \
+  psd_anomaly_detector psd_visualizer_consumer psd_visualizer_app --rmi local
 docker volume rm psd_mongodb_data

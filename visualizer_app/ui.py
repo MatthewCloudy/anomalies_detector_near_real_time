@@ -231,7 +231,7 @@ def render_brand() -> None:
     st.sidebar.markdown(
         """
         <div class="brand-block">
-            <p class="brand-title">PSD Visualizer</p>
+            <p class="brand-title">Wizualizator</p>
             <p class="brand-sub">Monitoring anomalii płatniczych</p>
         </div>
         """,

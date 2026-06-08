@@ -10,8 +10,8 @@ public class Location {
     protected final double timezoneOffset;
 
     public Location() {
-        this.latitude = Rng.gauss(-90.0d, 180.0d);
-        this.longitude = Rng.gauss(-180.0d, 360.0d);
+        this.latitude = Rng.uniform(-90.0d, 90.0d);
+        this.longitude = Rng.uniform(-180.0d, 180.0d);
         this.timezoneOffset = Math.round(longitude / 15.0d);
     }
 

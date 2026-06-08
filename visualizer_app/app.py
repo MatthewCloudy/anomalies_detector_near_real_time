@@ -88,8 +88,8 @@ def render_alarm_detail(record: dict) -> None:
         ('Użytkownik', record.get('userId', '—'), False),
         ('Czas zdarzenia', format_epoch_ms(record.get('eventUtcMs')), False),
         ('Wykryto', format_epoch_ms(record.get('detectedAtUtcMs')), False),
-        ('Score', score, False),
-        ('Kwota', f"{record.get('amountGr', '—')} gr", False),
+        ('Ocena ryzyka', score, False),
+        ('Kwota', f"{record.get('amountGr', 0) / 100:.2f} zł" if record.get('amountGr') is not None else "—", False),
         ('Typy anomalii', ', '.join(types) or '—', True),
         ('Powód', record.get('reason', '—'), True),
     ])
@@ -146,7 +146,7 @@ def page_alarms(alarms: pd.DataFrame) -> None:
     with st.container(border=True):
         st.markdown('**Filtry**')
         c1, c2, c3, c4 = st.columns([2, 1, 1, 1.2])
-        search = c1.text_input('Szukaj', placeholder='cardId, userId, reason, typ…', label_visibility='collapsed')
+        search = c1.text_input('Szukaj', placeholder='cardId, userId, reason, typ…')
         card_id_raw = c2.text_input('cardId', placeholder='cardId')
         user_id_raw = c3.text_input('userId', placeholder='userId')
 
@@ -159,7 +159,7 @@ def page_alarms(alarms: pd.DataFrame) -> None:
         min_score, max_score = None, None
         if 'score' in alarms.columns:
             min_score, max_score = st.slider(
-                'Zakres score',
+                'Zakres ocen ryzyka',
                 float(alarms['score'].min()),
                 float(alarms['score'].max()),
                 (float(alarms['score'].min()), float(alarms['score'].max())),
@@ -217,7 +217,7 @@ def page_alarms(alarms: pd.DataFrame) -> None:
 def page_statistics(payments: pd.DataFrame, alarms: pd.DataFrame) -> None:
     page_header(
         'Statystyki detekcji',
-        'Ocena analizatora: ground truth z symulatora vs. wykrycie z alarmów Flinka.',
+        'Ocena analizatora: ground truth z symulatora a wykrycia z alarmów Flinka.',
     )
 
     if payments.empty:
@@ -232,19 +232,19 @@ def page_statistics(payments: pd.DataFrame, alarms: pd.DataFrame) -> None:
 
     st.markdown('<div class="kpi-row">', unsafe_allow_html=True)
     r1 = st.columns(6)
-    r1[0].metric('Fraud (etykieta)', metrics['fraud_total'])
-    r1[1].metric('TP', metrics['tp'])
-    r1[2].metric('FP', metrics['fp'])
-    r1[3].metric('FN', metrics['fn'])
-    r1[4].metric('TN', metrics['tn'])
-    r1[5].metric('Niedopasowane', count_unmatched_alarms(payments, alarms))
+    r1[0].metric('Oszustwa z symulatora', metrics['fraud_total'])
+    r1[1].metric('Trafienia (TP)', metrics['tp'])
+    r1[2].metric('Fałszywe alarmy (FP)', metrics['fp'])
+    r1[3].metric('Nietrafienia (FN)', metrics['fn'])
+    r1[4].metric('Poprawne odrzucenia (TN)', metrics['tn'])
+    r1[5].metric('Wciąż przetwarzane', count_unmatched_alarms(payments, alarms))
     st.markdown('</div>', unsafe_allow_html=True)
 
     r2 = st.columns(4)
-    r2[0].metric('Precision', f"{metrics['precision']:.1%}")
-    r2[1].metric('Recall', f"{metrics['recall']:.1%}")
+    r2[0].metric('Precyzja (Precision)', f"{metrics['precision']:.1%}")
+    r2[1].metric('Czułość (Recall)', f"{metrics['recall']:.1%}")
     r2[2].metric('F1', f"{metrics['f1']:.3f}")
-    r2[3].metric('Accuracy', f"{metrics['accuracy']:.1%}")
+    r2[3].metric('Dokładność (Accuracy)', f"{metrics['accuracy']:.1%}")
 
     st.caption(f"Zdarzenia z etykietą: {metrics['labeled_events']}")
 
@@ -275,14 +275,14 @@ def page_statistics(payments: pd.DataFrame, alarms: pd.DataFrame) -> None:
         if precision_chart is not None:
             c1.plotly_chart(precision_chart, use_container_width=True)
         else:
-            c1.info('Brak danych do precyzji per reguła.')
+            c1.info('Brak danych do precyzji dla reguły.')
         if volume_chart is not None:
             c2.plotly_chart(volume_chart, use_container_width=True)
 
 
 def main() -> None:
     st.set_page_config(
-        page_title='PSD Alarm Visualizer',
+        page_title='Wizualizator alarmów',
         page_icon='🛡️',
         layout='wide',
         initial_sidebar_state='expanded',

@@ -284,7 +284,7 @@ def per_rule_metrics(enriched_payments: pd.DataFrame, alarms: pd.DataFrame) -> p
             alarm_count = int(alarms['types'].apply(lambda value: rule in normalize_types(value)).sum())
 
         if labeled.empty or 'anomalyTypes' not in labeled.columns:
-            rows.append({'rule': rule, 'alarms': alarm_count, 'tp': 0, 'fp': 0, 'precision': None})
+            rows.append({'Reguła': rule, 'Alarmy': alarm_count, 'TP': 0, 'FP': 0, 'Precyzja': None})
             continue
 
         subset = labeled[labeled['anomalyTypes'].apply(lambda value: rule in normalize_types(value))]
