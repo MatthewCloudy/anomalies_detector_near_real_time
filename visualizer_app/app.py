@@ -35,7 +35,7 @@ from ui import (
 )
 
 
-@st.cache_data(ttl=5, show_spinner=False)
+@st.cache_data(ttl=30, show_spinner=False)
 def load_data():
     return load_payments(), load_alarms()
 

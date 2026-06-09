@@ -59,7 +59,7 @@ public class PaymentGenerator {
             ? spendingsMultiplier * 2
             : spendingsMultiplier;
         double frequencyMultiplier = day.type() == TRAVEL
-            ? 5.0d
+            ? 2.0d
             : 1.0d;
 
         int smallPayments     = Rng.poisson(dailySmallPayments  * frequencyMultiplier);

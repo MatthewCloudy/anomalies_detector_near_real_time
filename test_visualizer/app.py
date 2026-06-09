@@ -108,12 +108,12 @@ def page_control():
             "simulate": "Zasymuluj dzień",
             "shutdown": "Zamknij symulator",
         }
-        frauds = ["globalMassWithdraws", "localMassWithdraws", "localBigWithdraw", "globalBigWithdraw"]
+        frauds = ["localMassWithdraws", "localBigWithdraw", "localWithdrawSpam", "globalWithdrawSpam"]
         labels_fraud = {
-            "globalMassWithdraws": "Globalne masowe wypłaty",
             "localMassWithdraws": "Lokalne masowe wypłaty",
             "localBigWithdraw": "Lokalna duża wypłata",
-            "globalBigWithdraw": "Globalna duża wypłata",
+            "localWithdrawSpam": "Dużo lokalnych wypłat w podobnym czasie",
+            "globalWithdrawSpam": "Dużo globalnych wypłat w podobnym czasie",
         }
 
         message_type = st.selectbox("Typ wiadomości", messages, format_func=lambda x: labels_message[x])

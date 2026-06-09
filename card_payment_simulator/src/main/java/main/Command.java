@@ -24,14 +24,14 @@ public class Command {
                 case "localMassWithdraws":
                     executor.addPayments(fraudGenerator.localMassWithdraws(fraudCommand.userId, fraudCommand.cardId));
                     break;
-                case "globalMassWithdraws":
-                    executor.addPayments(fraudGenerator.globalMassWithdraws(fraudCommand.userId, fraudCommand.cardId));
-                    break;
                 case "localBigWithdraw":
                     executor.addPayments(fraudGenerator.localBigWithdraw(fraudCommand.userId, fraudCommand.cardId));
                     break;
-                case "globalBigWithdraw":
-                    executor.addPayments(fraudGenerator.globalBigWithdraw(fraudCommand.userId, fraudCommand.cardId));
+                case "localWithdrawSpam":
+                    executor.addPayments(fraudGenerator.localWithdrawSpam(fraudCommand.userId, fraudCommand.cardId));
+                    break;
+                case "globalWithdrawSpam":
+                    executor.addPayments(fraudGenerator.globalWithdrawSpam(fraudCommand.userId, fraudCommand.cardId));
                     break;
             }
         }
