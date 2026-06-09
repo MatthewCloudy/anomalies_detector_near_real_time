@@ -37,41 +37,74 @@
 
         \begin{figure}[H]
             \centering
-            \includegraphics[width=0.85\linewidth]{architektura.png}
+            \includegraphics[width=0.85\linewidth]{images/architektura.png}
             \caption{Architektura rozwiązania}
             \label{fig:architektura}
         \end{figure}
         
-		\subsection{Generator danych}
-			Profile lokalizacji:
-			\begin{itemize}
-			    \item zwykli ludzie (90\%) -- mieszkają w mieście lub na wsi (dojeżdżając do pracy do miasta), okazjonalnie jadą na wakacje;
-			    \item biznesmeni (7\%) -- mieszkają w dużym mieście, okazjonalnie jadą w delegację lub na wakacje; wydają więcej pieniędzy i mają osobną kartę do delegacji;
-			    \item podróżnicy (3\%) -- domyślnie mieszkają w losowym miejscu w Polsce, ale często jadą na wakacje; wydają więcej pieniędzy i używają różnych instrumentów płatniczych.
-			\end{itemize}
+		\subsection{Symulator danych płatniczych}
+			Generator transakcji spełnia swoją funkcję poprzez symulowanie działalności użytkowników i generowanie płatności dla danego dnia. Aby zapewnić różnorodność danych, zdefiniowany jest zbiór profili użytkowników, planów dnia i skali płatności. Komponent wczytuje polecenia z Kafki (przez topic \texttt{psd\_generator}) i wysyła do niej dane płatnicze dla analizatora (topic \texttt{psd\_analyzer}) i wizualizatora (topic \texttt{psd\_visualizer}). Kopie danych trafiają również do MongoDB -- do kolekcji \texttt{payments} w bazie \texttt{psd}.
 			
-			Profile czasu płatności:
-			\begin{itemize}
-			    \item ustrukturyzowany (biznesmeni, 50\% podróżników i 66\% zwykłych ludzi w dni robocze) -- drobne płatności losowo w ciągu dnia, średnie i duże po pracy;
-			    \item losowy (50\% podróżników i 33\% zwykłych ludzi (bezrobotni), wszyscy w weekendy i podczas urlopu) -- płatności losowo w ciągu dnia.
-			\end{itemize}
+			W bazie przechowywany jest też ostatni dzień (\texttt{date}) i konfiguracja symulacji  (\texttt{users}). Dzięki nim można uruchamiać ponownie komponenty i uzyskiwać płatności dla tych samych parametrów. Wizualizator ma też w ten sposób więcej informacji. Serializacja pozwala odtworzyć użytkowników i ich karty, bez przechowywania tymczasowych danych.
 			
-			Profile płatności:
-			\begin{itemize}
-				\item małe -- typowo 50 $\pm$ 30 zł, pojawiają się 100 razy do roku;
-				\item średnie -- typowo 200 $\pm$ 100 zł, pojawiają się 50 razy do roku;
-				\item duże -- typowo 1000-10000 zł, pojawiają się 2 razy do roku;
-			\end{itemize}
-			
-			Dodatkowe założenia:
-			\begin{itemize}
-				\item wsie są reprezentowane przez losowe współrzędne w Polsce;
-				\item jest zdefiniowany zbiór miast i miejsc wypoczynkowych ze współrzędnymi;
-				\item jeżeli ktoś w danym dniu pracuje, to wydaje pieniądze w pobliżu miejsca pracy; w przeciwnym razie robi to w okolicy miejsca pobytu;
-				\item wakacje zwiększają wydatki i częstotliwość płatności;
-				\item preferencje symulowanych osób (godziny aktywności, wydatki, podróże), terminy urlopów i delegacji czy czas i wartość płatności są ustalane z elementem losowości;
-				\item dane z generatora mają znacznik czasowy dla UTC i czasu lokalnego w celu uproszczenia modelu w zakresie przekształcania stref czasowych.
-			\end{itemize}
+			\subsubsection{Założenia dotyczące symulacji}
+		
+				Profile użytkowników:
+				\begin{itemize}
+					\item zwykli ludzie (7000 użytkowników, 7000 kart) -- mieszkają w mieście lub na wsi (dojeżdżając do pracy do miasta), okazjonalnie jadą na wakacje;
+					\item biznesmeni (500 użytkowników, 1000 kart) -- mieszkają w dużym mieście, okazjonalnie jadą w delegację lub na wakacje; wydają więcej pieniędzy i mają osobną kartę do delegacji;
+					\item podróżnicy (500 użytkowników, 2000 kart) -- domyślnie mieszkają w losowym miejscu w Polsce, ale często jadą na wakacje; wydają więcej pieniędzy i używają różnych instrumentów płatniczych.
+				\end{itemize}
+				
+				Profile czasu płatności:
+				\begin{itemize}
+					\item ustrukturyzowany (biznesmeni, 50\% podróżników i 66\% zwykłych ludzi w dni robocze) -- drobne płatności losowo w ciągu dnia, średnie i duże po pracy;
+					\item losowy (50\% podróżników i 33\% zwykłych ludzi (bezrobotni), wszyscy w weekendy i podczas urlopu) -- płatności losowo w ciągu dnia.
+				\end{itemize}
+				
+				Profile płatności:
+				\begin{itemize}
+					\item małe -- typowo 50 $\pm$ 30 zł, pojawiają się 100 razy do roku;
+					\item średnie -- typowo 200 $\pm$ 100 zł, pojawiają się 50 razy do roku;
+					\item duże -- typowo 1000-10000 zł, pojawiają się 2 razy do roku;
+				\end{itemize}
+				
+				Dodatkowe założenia:
+				\begin{itemize}
+					\item wsie są reprezentowane przez losowe współrzędne w Polsce;
+					\item jest zdefiniowany zbiór miast i miejsc wypoczynkowych ze współrzędnymi i strefą czasową;
+					\item jeżeli ktoś w danym dniu pracuje, to wydaje pieniądze w pobliżu miejsca pracy; w przeciwnym razie robi to w okolicy miejsca pobytu;
+					\item urlopy i delegacje są generowane raz na tydzień;
+					\item wakacje zwiększają wydatki i częstotliwość płatności;
+					\item preferencje symulowanych osób (godziny aktywności, wydatki, podróże), terminy urlopów i delegacji czy czas i wartość płatności są ustalane z elementem losowości;
+					\item dane z generatora mają znacznik czasowy dla UTC i czasu lokalnego w celu uproszczenia modelu w zakresie przekształcania stref czasowych;
+					\item użytkownicy zwiększają limit karty przed dokonaniem przekraczającej go płatności, a oszuści nie mają takiej możliwości;
+					\item odrzucone płatności nie są rejestrowane w systemie.
+				\end{itemize}
+			\subsubsection{Kod symulatora}
+				Symulator został napisany w Javie i jest budowany za pomocą Mavena. Wykorzystywane klasy:
+				\begin{itemize}
+					\item \texttt{User} -- klasa reprezentująca użytkownika. Można jej użyć do wygenerowania płatności na dany dzień. Jest to klasa abstrakcyjna -- \texttt{StandardUser}, \texttt{BusinessUser} i \texttt{TravelingUser} są jej konkretyzacjami definiującymi poszczególne profile użytkowników.
+					\item \texttt{PaymentCard} -- klasa reprezentująca kartę płatniczą. Śledzi limit wydatków na dany dzień.
+					\item \texttt{DayScheduler} -- klasa wydzielona z \texttt{User} do układania planu dnia użytkownika: zajęcia (enum \texttt{DayType}), lokalizacja (klasa \texttt{Location}).
+					\item \texttt{Locations} -- klasa ze statyczną zawartością przechowująca lokalizacje dla miast i miejscowości wypoczynkowych. 
+					\item \texttt{PaymentGenerator} -- klasa wydzielona z \texttt{User} do generowania płatności na dany dzień.
+					\item \texttt{FraudGenerator} -- klasa generująca anomalie płatnicze.
+					\item \texttt{Payment} -- klasa reprezentująca płatność. \texttt{FraudPayment} jest jej specjalizacją, dla której płatności nie przechodzą w przypadku osiągnięcia limitu na karcie dla danego dnia. Płatności są gromadzone w ramach dnia i później masowo wykonywane przez zagnieżdżoną klasę \texttt{Executor}.
+					\item \texttt{Rng} -- klasa ze statyczną zawartością opakowująca generowanie losowych wartości i realizacje rozkładów Gaussa, Poissona czy jednorodnego. 
+					\item \texttt{KafkaHandler} -- klasa opakowująca interakcje z Kafką: tworzenie połączenia, wczytywanie i zapisywanie danych.
+					\item \texttt{MongoHandler} -- jak wyżej, ale dla MongoDB.
+					\item \texttt{Command} -- klasa reprezentująca komendę wczytaną z Kafki: symulacja dnia normalnie lub z zadanymi anomaliami, zamknięcie programu.
+					\item \texttt{Main} -- klasa z główną funkcją.
+				\end{itemize}
+			\subsubsection{Dostępne anomalie}
+				Symulator może generować cztery różne anomalie dotyczące wybranego użytkownika i karty:
+				\begin{itemize}
+					\item \texttt{localMassWithdraws} -- seria wypłat w ciągu dnia (np. dyskretne pobieranie środków z karty);
+					\item \texttt{localBigWithdraw} -- jedna duża wypłata (jak najszybsze wyciągnięcie pieniędzy);
+					\item \texttt{localWithdrawSpam} -- seria małych wypłat w podobnym miejscu i czasie (również wyczyszczenie karty, ale rozbite na więcej transakcji);
+					\item \texttt{globalWithdrawSpam} -- seria małych wypłat z całego świata w podobnym czasie (jak wyżej, ale wykonywane przez globalną sieć przy np. wycieku danych).
+				\end{itemize}
         \subsection{Broker}
         Broker zrealizowany jest z użyciem Apache Kafka. Zawiera 4 topiki:
         \begin{itemize}
@@ -95,11 +128,165 @@
             \item sameLocationHistoryState - historia płatności z ostatnich 24 godzin dla karty, koszysta z niej reguła SAME\_LOCATION\_BURST
             \item burstAlertedTimestampState - pomocniczy przy regule SAME\_LOCATION\_BURST, przechowuje które płatności już dostały alarm
         \end{itemize}
-        \subsection{Baza danych}
+        \subsection{Baza danych} % TODO przenieść krótkie opisy do architektury
         Do realizacji bazy danych wykorzystano bazę MongoDB. Przechowywane są w niej szczegóły użytkowników, transakcje i alarmy. Z bazy danych korzystają generator danych oraz wizualizator.
         \subsection{Konsument danych}
         Aplikacja Python zapisująca transakcje i alarmy do bazy danych odczytywane z topików psd\_visualizer i psd\_anomalies.
+        \subsection{Wizualizator dla generatora}
+        	Testowy wizualizator jest aplikacją w Pythonie korzystającą z frameworka Streamlit do prezentacji danych. Umożliwia również podawanie instrukcji sterujących do generatora (topic \texttt{psd\_generator}) poprzez zwykły tekst w JSON, ogólne parametry i ręcznym wstawianiem anomalii na dany dzień. 
+        	
+        	Część wizualizacyjna gromadzi płatności ze wszystkich kart dla danego użytkownika na jednym wykresie. Oś X pokazuje godzinę dnia w lokalnym czasie (co umożliwia obserwację wzorców zachowania), a Y -- odległość miejsca płatności od miejsca zamieszkania (grupuje wizualnie transakcje przeprowadzane w różnych okolicznościach). Rozmiar markera oznacza kwotę płatności, a jego kształt -- wykorzystaną do niej kartę. Całość jest widoczna na rysunku \ref{fig:vis}. Po najechaniu myszką na marker można zobaczyć dokładniejsze wartości.
+
+        	\begin{figure}[H]
+        		\centering
+        		\includegraphics[width=0.85\linewidth]{images/vis_traveler.png}
+        		\caption{Przykładowa wizualizacja danych.}
+        		\label{fig:vis}
+        	\end{figure}
         \subsection{Wizualizator}
-        Aplikacja z wykorzystaniem Python i Streamlit. Pełni dwie funkcje - prezentuje szczegóły zgłoszonych alarmów oraz prezentuje testy działania systemu. Wyliczane są statystyki poprawności złoszonych alarmów m. in. takie jak dokładność, macierz pomyłek, precyzja, czułość i inne.
+        Docelowy wizualizator również jest napisany z wykorzystaniem Pythona i Streamlita. Pełni dwie funkcje - prezentuje szczegóły zgłoszonych alarmów oraz prezentuje testy działania systemu. Wyliczane są statystyki poprawności zgłoszonych alarmów m.in. takie jak dokładność, macierz pomyłek, precyzja, czułość i inne. [TODO]
     \section{Testy systemu}
+    	System jest testowany na kilka różnych sposobów. Jego ogólne działanie jest weryfikowane poprzez obserwację przepływu danych (zawartość Kafdropa i MongoDB, obecność wizualizacji). Poprawność generowania danych jest sprawdzana przez obserwację testowego wizualizatora dla wybranych przypadków. Natomiast wykrywanie anomalii jest testowane w docelowym programie do prezentacji danych poprzez wyliczane metryki i ręczną analizę alarmów.
+    	\subsection{Przepływy danych}
+    		Rysunki \ref{fig:kafdrop1}.-\ref{fig:kafdrop4}. pokazują komunikaty przechodzące przez Kafkę w trakcie pracy systemu. Świadczą one o poprawnej komunikacji między komponentami. Umożliwiają także podgląd ich zawartości i np. stwierdzenie, że analizator nie widzi danych z ground truth przeznaczonych dla wizualizatora.
+    		
+    		W podobnym celu można również sprawdzić zawartość bazy danych (rysunki \ref{fig:mongo1}.-\ref{fig:mongo4}.) poprzez wejście do kontenera, uruchomienie konsoli MongoDB i wpisanie odpowiednich komend, na przykład:
+    		\begin{verbatim}
+    			docker exec -it psd_mongodb mongosh -u mongodb -p <password>
+    			use psd;
+    			db.payments.find().pretty();
+    		\end{verbatim}
+    		
+    		\begin{figure}[H]
+    			\centering
+    			\includegraphics[width=0.85\linewidth]{images/kafdrop1.png}
+    			\caption{Zawartość Kafdropa dla topicu z instrukcjami}
+    			\label{fig:kafdrop1}
+    		\end{figure}
+    		
+    		\begin{figure}[H]
+    			\centering
+    			\includegraphics[width=0.85\linewidth]{images/kafdrop2.png}
+    			\caption{Zawartość Kafdropa dla topicu z płatnościami dla wizualizatora}
+    			\label{fig:kafdrop2}
+    		\end{figure}
+    		
+    		\begin{figure}[H]
+    			\centering
+    			\includegraphics[width=0.85\linewidth]{images/kafdrop3.png}
+    			\caption{Zawartość Kafdropa dla topicu z płatnościami dla analizatora}
+    			\label{fig:kafdrop3}
+    		\end{figure}
+    		
+    		\begin{figure}[H]
+    			\centering
+    			\includegraphics[width=0.85\linewidth]{images/kafdrop4.png}
+    			\caption{Zawartość Kafdropa dla topicu z alarmami}
+    			\label{fig:kafdrop4}
+    		\end{figure}
+    		
+    		\begin{figure}[H]
+    			\centering
+    			\includegraphics[width=0.6\linewidth]{images/mongo1.png}
+    			\caption{Zawartość MongoDB -- dane symulacji (użytkownicy i ostatnia data)}
+    			\label{fig:mongo1}
+    		\end{figure}
+    		
+    		\begin{figure}[H]
+    			\centering
+    			\includegraphics[width=0.6\linewidth]{images/mongo2.png}
+    			\caption{Zawartość MongoDB -- zarchiwizowane płatności}
+    			\label{fig:mongo2}
+    		\end{figure}
+    		
+    		\begin{figure}[H]
+    			\centering
+    			\includegraphics[width=0.6\linewidth]{images/mongo3.png}
+    			\caption{Zawartość MongoDB -- alarmy dla wizualizatora}
+    			\label{fig:mongo3}
+    		\end{figure}
+    		
+    		\begin{figure}[H]
+    			\centering
+    			\includegraphics[width=0.6\linewidth]{images/mongo4.png}
+    			\caption{Zawartość MongoDB -- płatności dla wizualizatora}
+    			\label{fig:mongo4}
+    		\end{figure}
+	    \subsection{Generacja zwykłych danych}
+	    	Dane z wizualizatora po zasymulowaniu kilku tygodni bez anomalii pokazują, że generacja jest zgodna z oczekiwaniami. Rysunki \ref{fig:vis_employed}.-\ref{fig:vis_traveler}. pokazują charakterystykę płatności dla różnych typów użytkowników:
+		    \begin{itemize}
+		    	\item pracującego użytkownika -- częściowo w okolicznym mieście (najczęściej po pracy), a częściowo w miejscu zamieszkania;
+		    	\item zwykłego użytkownika bez pracy -- losowo w pobliżu miejsca zamieszkania;
+		    	\item biznesmena -- w miejscu zamieszkania, podczas podróży biznesowej i na urlopie;
+		    	\item podróżnika -- w miejscu zamieszkania, w pracy i na dwóch podróżach.
+		    \end{itemize}
+	    	
+	    	\begin{figure}[H]
+	    		\centering
+	    		\includegraphics[width=0.85\linewidth]{images/vis_employed.png}
+	    		\caption{Wizualizacja generowanych danych dla zwykłego, pracującego użytkownika}
+	    		\label{fig:vis_employed}
+	    	\end{figure}
+	    	
+	    	\begin{figure}[H]
+	    		\centering
+	    		\includegraphics[width=0.85\linewidth]{images/vis_unemployed.png}
+	    		\caption{Wizualizacja generowanych danych dla zwykłego użytkownika bez pracy}
+	    		\label{fig:vis_unemployed}
+	    	\end{figure}
+	    	
+	    	\begin{figure}[H]
+	    		\centering
+	    		\includegraphics[width=0.85\linewidth]{images/vis_business.png}
+	    		\caption{Wizualizacja generowanych danych dla biznesmena}
+	    		\label{fig:vis_business}
+	    	\end{figure}
+	    	
+	    	\begin{figure}[H]
+	    		\centering
+	    		\includegraphics[width=0.85\linewidth]{images/vis_traveler.png}
+	    		\caption{Wizualizacja generowanych danych dla podróżnika}
+	    		\label{fig:vis_traveler}
+	    	\end{figure}
+	    	
+    	\subsection{Generacja anomalii}
+    		Dane z wizualizatora po wygenerowaniu anomalii dla pustej bazy płatności wskazują na to, że generacja jest zgodna z oczekiwaniami. Rysunki \ref{fig:fraud1}.-\ref{fig:fraud4}. pokazują charakterystykę kolejnych zdarzeń:
+    		\begin{itemize}
+    			\item seria wypłat w ciągu dnia (w odległości 80-85 km od domu -- miejsce pracy użytkownika);
+    			\item jedna duża wypłata;
+    			\item seria małych wypłat w podobnym miejscu i czasie (widać płatności dokonaną niezależnie przez samego użytkownika, z których pierwsza obniżyła dostępny limit karty);
+    			\item seria małych wypłat z całego świata w podobnym czasie.
+    		\end{itemize}
+    		
+    		\begin{figure}[H]
+    			\centering
+    			\includegraphics[width=0.85\linewidth]{images/fraud1.png}
+    			\caption{Wizualizacja anomalii z wieloma wypłatami na przestrzeni dnia}
+    			\label{fig:fraud1}
+    		\end{figure}
+    		
+    		\begin{figure}[H]
+	    		\centering
+	    		\includegraphics[width=0.85\linewidth]{images/fraud2.png}
+	    		\caption{Wizualizacja anomalii z jedną dużą wypłatą}
+	    		\label{fig:fraud2}
+    		\end{figure}
+    		
+    		\begin{figure}[H]
+	    		\centering
+	    		\includegraphics[width=0.85\linewidth]{images/fraud3.png}
+	    		\caption{Wizualizacja anomalii z wieloma lokalnymi wypłatami w podobnym czasie}
+	    		\label{fig:fraud3}
+    		\end{figure}
+    		
+    		\begin{figure}[H]
+	    		\centering
+	    		\includegraphics[width=0.85\linewidth]{images/fraud4.png}
+	    		\caption{Wizualizacja anomalii z wieloma globalnymi wypłatami w podobnym czasie}
+	    		\label{fig:fraud4}
+    		\end{figure}
+    	
+    	\subsection{Detekcja anomalii}
+    		[TODO]
+    	
 \end{document}

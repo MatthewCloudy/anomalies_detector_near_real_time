@@ -32,8 +32,8 @@ public class Main {
                 })
                 .toList();
 
-            mongo.sendPayments(cleaned);
             kafka.sendPayments(documents, cleaned);
+            mongo.sendPayments(cleaned);
 
             date = date.plusDays(1);
             mongo.updateDate(date);
