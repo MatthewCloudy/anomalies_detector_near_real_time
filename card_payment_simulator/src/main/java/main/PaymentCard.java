@@ -57,5 +57,5 @@ public class PaymentCard {
 
     public long getCurrentLimitGr() { return currentLimitGr; }
 
-    public boolean canAfford(long amountGr) { return amountGr <= currentLimitGr; }
+    public boolean canAfford(long amountGr) { return currentLimitGr > 0 && amountGr <= currentLimitGr; }
 }

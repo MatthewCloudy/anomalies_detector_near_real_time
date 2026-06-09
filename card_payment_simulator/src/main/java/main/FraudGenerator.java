@@ -60,4 +60,44 @@ public class FraudGenerator {
         }
         return payments;
     }
+
+    Payment[] localBigWithdraw(long userId, long cardId) {
+        User user = findUser(userId);
+        if (user == null) { return new Payment[0]; }
+        PaymentCard card = findCard(user, cardId);
+        if (card == null) { return new Payment[0]; }
+
+        FraudPayment[] payments = new FraudPayment[8];
+        for (long i = 9; i > 1; i--) { // series of payments from 90% of limit to 10%, only one will pass (the biggest one possible)
+            Location location = new Location(user.getDay().location());
+
+            double valueZl = (double) card.getMaxLimitGr() * i / 1000;
+
+            LocalDateTime datetime = Rng.datetimeNear(user.getDay().date(), Rng.uniform(1, 23), 120);
+            datetime = location.localizeTime(datetime);
+
+            payments[(int) i-2] = new FraudPayment(card, valueZl, datetime, location);
+        }
+        return payments;
+    }
+
+    Payment[] globalBigWithdraw(long userId, long cardId) {
+        User user = findUser(userId);
+        if (user == null) { return new Payment[0]; }
+        PaymentCard card = findCard(user, cardId);
+        if (card == null) { return new Payment[0]; }
+
+        FraudPayment[] payments = new FraudPayment[8];
+        for (long i = 9; i > 1; i--) {  // like above
+            Location location = new Location();
+
+            double valueZl = (double) card.getMaxLimitGr() * i / 1000;
+
+            LocalDateTime datetime = Rng.datetimeNear(user.getDay().date(), Rng.uniform(1, 23), 120);
+            datetime = location.localizeTime(datetime);
+
+            payments[(int) i-2] = new FraudPayment(card, valueZl, datetime, location);
+        }
+        return payments;
+    }
 }

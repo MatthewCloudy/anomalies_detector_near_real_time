@@ -5,8 +5,8 @@ import org.bson.Document;
 import java.time.LocalDateTime;
 
 public class FraudPayment extends Payment {
-    public FraudPayment(PaymentCard card, double amount, LocalDateTime localTime, Location location) {
-        super(card, amount, localTime, location);
+    public FraudPayment(PaymentCard card, double amountZl, LocalDateTime localTime, Location location) {
+        super(card, amountZl, localTime, location);
     }
 
     @Override

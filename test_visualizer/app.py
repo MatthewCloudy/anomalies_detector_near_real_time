@@ -1,9 +1,9 @@
 import json
 import streamlit as st
 import plotly.graph_objects as go
-from kafka import KafkaProducer, KafkaConsumer
-from config import KAFKA_BOOTSTRAP, GENERATOR_TOPIC, VISUALIZER_TOPIC
-from data import load_users
+from kafka import KafkaProducer
+from config import KAFKA_BOOTSTRAP, GENERATOR_TOPIC
+from data import UserManager
 from ui import apply_theme, render_refresh_controls, sidebar_nav
 
 
@@ -15,85 +15,68 @@ def get_producer():
     )
 
 
+def send_to_kafka(payload):
+    producer = get_producer()
+    producer.send(GENERATOR_TOPIC, payload)
+    producer.flush()
+
+
 @st.cache_resource
-def get_consumer():
-    consumer = KafkaConsumer(
-        VISUALIZER_TOPIC,
-        bootstrap_servers=KAFKA_BOOTSTRAP,
-        value_deserializer=lambda x: json.loads(x.decode("utf-8")),
-        auto_offset_reset="latest",
-        enable_auto_commit=False,
-    )
-    return consumer
-
-
-@st.cache_data(ttl=5, show_spinner=False)
 def load_data():
-    return load_users()
-
-
-def pull_new_payments(users):
-    records = get_consumer().poll(timeout_ms=50)
-    for _, messages in records.items():
-        for msg in messages:
-            payment = msg.value
-            user_id = str(payment["userId"])
-
-            if user_id in users:
-                users[user_id].insert_payment(payment)
+    return UserManager()
 
 
 def page_data(users):
     st.title("Dane płatnościowe")
 
-    user_id = str(st.number_input("User ID", min_value=1, step=1))
+    user_id = str(st.number_input("ID użytkownika", min_value=1, step=1))
 
     try:
-        payments = users[user_id].get_payments()
+        payments = users.get_payments(user_id)
+        if not payments:
+            st.info(f"Brak danych dla użytkownika {user_id}.")
+            return
     except KeyError:
-        st.info(f"Brak danych dla użytkownika {user_id}. Dane pojawią się automatycznie po odebraniu płatności.")
+        st.info(f"Brak danych dla użytkownika {user_id}.")
         return
 
-    if not payments:
-        st.info(f"Brak danych dla użytkownika {user_id}. Dane pojawią się automatycznie po odebraniu płatności.")
-    else:
-        fig = go.Figure()
+    fig = go.Figure()
+    cards = set()
+    show_scale = True
 
-        for point in payments:
-            fig.add_trace(
-                go.Scatter(
-                    x=[point["x"]],
-                    y=[point["y"]],
-                    mode="markers",
-                    marker=point["marker"],
-                    customdata=[point.get("customdata")],
-                    hovertemplate=(
-                        "Godzina: %{x}<br>"
-                        "Kwota: %{y:.2f} PLN<br>"
-                        "<extra></extra>"
-                    ),
-                    name=f"Karta {point["customdata"]["cardId"]}",
-                    showlegend=True,
-                )
+    for point in payments:
+        card_id = point["customdata"]["cardId"]
+        fig.add_trace(
+            go.Scatter(
+                x=[point["x"]],
+                y=[point["y"]],
+                mode="markers",
+                marker={**point["marker"], "showscale": show_scale},
+                customdata=[point.get("customdata")],
+                hovertemplate=(
+                    "Godzina: %{x}<br>"
+                    "Kwota: %{y:.2f} PLN<br>"
+                    "<extra></extra>"
+                ),
+                name=f'Karta {card_id}',
+                showlegend=(card_id not in cards),
             )
-
-        fig.update_layout(
-            title=f"Użytkownik {user_id}",
-            yaxis_title="Kwota PLN",
-            yaxis=dict(type="log", tickformat=".2~s", minor=dict(showgrid=True, gridcolor="rgba(200,200,200,0.3)")),
-            height=700,
         )
+        cards.add(card_id)
+        show_scale = False
 
-        st.plotly_chart(fig, use_container_width=True)
+    fig.update_layout(
+        title=f"Użytkownik {user_id}",
+        xaxis=dict(title="Godzina", range=[0, 24]),
+        yaxis=dict(title="Kwota (zł)", type="log", tickformat=".2~s", minor=dict(showgrid=True, gridcolor="rgba(200,200,200,0.3)")),
+        legend=dict(x=1.12),
+        height=700,
+    )
 
-        with st.expander("Surowe dane"):
-            st.json([p.get("customdata") for p in payments[-20:]], expanded=False,)
+    st.plotly_chart(fig, width='stretch')
 
-
-def send_to_kafka(payload: dict):
-    producer = get_producer()
-    producer.send(GENERATOR_TOPIC, payload)
-    producer.flush()
+    with st.expander("Surowe dane"):
+        st.json([p.get("customdata") for p in payments], expanded=False)
 
 
 def page_control():
@@ -121,13 +104,24 @@ def page_control():
         if "fraud_commands" not in st.session_state:
             st.session_state.fraud_commands = []
 
-        message_type = st.selectbox("Typ wiadomości", ["simulate", "shutdown"])
-        frauds = ["globalMassWithdraws", "localMassWithdraws"]
+        messages = ["simulate", "shutdown"]
+        labels_message = {
+            "simulate": "Zasymuluj dzień",
+            "shutdown": "Zamknij symulator",
+        }
+        frauds = ["globalMassWithdraws", "localMassWithdraws", "localBigWithdraw", "globalBigWithdraw"]
+        labels_fraud = {
+            "globalMassWithdraws": "Globalne masowe wypłaty",
+            "localMassWithdraws": "Lokalne masowe wypłaty",
+            "localBigWithdraw": "Lokalna duża wypłata",
+            "globalBigWithdraw": "Globalna duża wypłata",
+        }
 
+        message_type = st.selectbox("Typ wiadomości", messages, format_func=lambda x: labels_message[x])
         with st.form("add_command"):
-            user_id = st.number_input("User ID", min_value=1, step=1)
-            card_id = st.number_input("Card ID", min_value=1, step=1)
-            fraud_type = st.selectbox("Typ oszustwa", frauds)
+            user_id = st.number_input("ID użytkownika", min_value=1, step=1)
+            card_id = st.number_input("ID karty", min_value=1, step=1)
+            fraud_type = st.selectbox("Typ oszustwa", frauds, format_func=lambda x: labels_fraud[x])
             add_clicked = st.form_submit_button("Dodaj komendę")
 
         if add_clicked:
@@ -180,22 +174,21 @@ def main() -> None:
     apply_theme()
 
     if "users" not in st.session_state:
-        st.session_state.users = load_users()
-
+        st.session_state.users = load_data()
     users = st.session_state.users
-    pull_new_payments(users)
 
     refresh_count = render_refresh_controls()
     if refresh_count > 0:
         load_data.clear()
+        st.session_state.pop("users", None)
 
     page = sidebar_nav()
 
-    if st.sidebar.button('Odśwież teraz', use_container_width=True, type='primary'):
+    if st.sidebar.button('Odśwież teraz', width='stretch', type='primary'):
         load_data.clear()
         st.rerun()
 
-    st.sidebar.metric('Użytkownicy w bazie', len(users))
+    st.sidebar.metric('Użytkownicy w bazie', len(users.users))
 
     if page == 'Dane':
         page_data(users)

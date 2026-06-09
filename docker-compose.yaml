@@ -186,11 +186,12 @@ services:
         condition: service_started
     environment:
       KAFKA_BOOTSTRAP: psd_kafka:9092
-      VISUALIZER_TOPIC: psd_visualizer
       GENERATOR_TOPIC: psd_generator
       MONGO_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME}:${MONGO_INITDB_ROOT_PASSWORD}@psd_mongodb:27017
       MONGO_DB: psd
+      MONGO_DB_VISUALIZER: psd_visualizer
       MONGO_COLLECTION_VISUALIZER: users
+      MONGO_COLLECTION_PAYMENTS: visualizer_records
     networks:
       psd_net:
 

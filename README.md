@@ -1,24 +1,29 @@
 # PSD 2026L
 
-# .env
+# Plik .env
 
 ```
 MONGO_INITDB_ROOT_USERNAME=mongodb
 MONGO_INITDB_ROOT_PASSWORD=password
 ```
 
-# Wizualizator
-http://localhost:8501/
+# Uruchomienie
 
-# Flink UI
-http://localhost:8081/
 
-# komendy
+`docker compose up` - do zainstalowania i/lub uruchomienia systemu.
 
-```
-docker compose up
-./reset_docker.sh
-```
+`./reset_docker.sh` - do całkowitego wyczyszczenia kontenerów razem z bazą danych.
+
+# Dostęp do systemu
+
+Wizualizator alarmów: http://localhost:8501/
+
+Testowy wizualizator danych ze sterowaniem generatorem: http://localhost:8081/
+
+Flink UI: http://localhost:8081/
+
+Kafdrop: http://localhost:9000/
+
 
 ```
 docker exec -it psd_mongodb mongosh -u mongodb -p password

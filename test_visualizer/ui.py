@@ -248,10 +248,10 @@ def sidebar_nav() -> str:
 
     col_a, col_b = st.sidebar.columns(2)
     with col_a:
-        if st.button('Dane', use_container_width=True, type='primary' if st.session_state.page == 'Dane' else 'secondary'):
+        if st.button('Dane', width='stretch', type='primary' if st.session_state.page == 'Dane' else 'secondary'):
             st.session_state.page = 'Dane'
     with col_b:
-        if st.button('Sterowanie', use_container_width=True, type='primary' if st.session_state.page == 'Sterowanie' else 'secondary'):
+        if st.button('Sterowanie', width='stretch', type='primary' if st.session_state.page == 'Sterowanie' else 'secondary'):
             st.session_state.page = 'Sterowanie'
 
     st.sidebar.divider()

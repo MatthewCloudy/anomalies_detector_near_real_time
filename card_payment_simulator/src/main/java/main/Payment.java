@@ -14,9 +14,9 @@ public class Payment {
     protected final LocalDateTime utcTime;
     protected final Location location;
 
-    public Payment(PaymentCard card, double amount, LocalDateTime localTime, Location location) {
+    public Payment(PaymentCard card, double amountZl, LocalDateTime localTime, Location location) {
         this.card = card;
-        this.amountGr = (long) (amount * 100);
+        this.amountGr = (long) (amountZl * 100);
         this.localTime = localTime;
         this.utcTime = location.normalizeTime(localTime);
         this.location = location;

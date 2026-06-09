@@ -117,7 +117,7 @@ def select_alarm_index(filtered: pd.DataFrame, key: str) -> int:
     try:
         selection = st.dataframe(
             display,
-            use_container_width=True,
+            width='stretch',
             hide_index=True,
             height=min(420, 48 + len(display) * 38),
             on_select='rerun',
@@ -209,9 +209,9 @@ def page_alarms(alarms: pd.DataFrame) -> None:
         timeline = alarms_timeline(filtered)
         type_chart = alarms_by_type_chart(filtered)
         if timeline is not None:
-            c_left.plotly_chart(timeline, use_container_width=True)
+            c_left.plotly_chart(timeline, width='stretch')
         if type_chart is not None:
-            c_right.plotly_chart(type_chart, use_container_width=True)
+            c_right.plotly_chart(type_chart, width='stretch')
 
 
 def page_statistics(payments: pd.DataFrame, alarms: pd.DataFrame) -> None:
@@ -252,9 +252,9 @@ def page_statistics(payments: pd.DataFrame, alarms: pd.DataFrame) -> None:
 
     with tab_overview:
         left, right = st.columns([1, 1])
-        left.plotly_chart(confusion_pie(metrics), use_container_width=True)
-        right.plotly_chart(accuracy_gauge(metrics['accuracy']), use_container_width=True)
-        st.plotly_chart(confusion_heatmap(metrics), use_container_width=True)
+        left.plotly_chart(confusion_pie(metrics), width='stretch')
+        right.plotly_chart(accuracy_gauge(metrics['accuracy']), width='stretch')
+        st.plotly_chart(confusion_heatmap(metrics), width='stretch')
 
     with tab_rules:
         rule_df = per_rule_metrics(enriched, alarms)
@@ -267,17 +267,17 @@ def page_statistics(payments: pd.DataFrame, alarms: pd.DataFrame) -> None:
             display_rules['precision'] = display_rules['precision'].apply(
                 lambda value: f'{value:.1%}' if value is not None and pd.notna(value) else '—'
             )
-        st.dataframe(display_rules, use_container_width=True, hide_index=True)
+        st.dataframe(display_rules, width='stretch', hide_index=True)
 
         c1, c2 = st.columns(2)
         precision_chart = rule_precision_chart(rule_df)
         volume_chart = rule_volume_chart(rule_df)
         if precision_chart is not None:
-            c1.plotly_chart(precision_chart, use_container_width=True)
+            c1.plotly_chart(precision_chart, width='stretch')
         else:
             c1.info('Brak danych do precyzji dla reguły.')
         if volume_chart is not None:
-            c2.plotly_chart(volume_chart, use_container_width=True)
+            c2.plotly_chart(volume_chart, width='stretch')
 
 
 def main() -> None:
@@ -295,7 +295,7 @@ def main() -> None:
 
     page = sidebar_nav()
 
-    if st.sidebar.button('Odśwież teraz', use_container_width=True, type='primary'):
+    if st.sidebar.button('Odśwież teraz', width='stretch', type='primary'):
         load_data.clear()
         st.rerun()
 

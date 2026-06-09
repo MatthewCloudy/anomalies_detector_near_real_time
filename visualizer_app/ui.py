@@ -248,10 +248,10 @@ def sidebar_nav() -> str:
 
     col_a, col_b = st.sidebar.columns(2)
     with col_a:
-        if st.button('Alarmy', use_container_width=True, type='primary' if st.session_state.page == 'Alarmy' else 'secondary'):
+        if st.button('Alarmy', width='stretch', type='primary' if st.session_state.page == 'Alarmy' else 'secondary'):
             st.session_state.page = 'Alarmy'
     with col_b:
-        if st.button('Statystyki', use_container_width=True, type='primary' if st.session_state.page == 'Statystyki' else 'secondary'):
+        if st.button('Statystyki', width='stretch', type='primary' if st.session_state.page == 'Statystyki' else 'secondary'):
             st.session_state.page = 'Statystyki'
 
     st.sidebar.divider()

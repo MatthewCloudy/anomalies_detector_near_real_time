@@ -30,7 +30,7 @@ public class KafkaHandler { // hardcoded, treat as an extension of Main
         Properties consumerProps = new Properties();
         consumerProps.put("bootstrap.servers",  System.getenv().getOrDefault("KAFKA", "localhost:9092"));
         consumerProps.put("group.id",           "psd");
-        consumerProps.put("auto.offset.reset",  "earliest");
+        consumerProps.put("auto.offset.reset",  "latest");
         consumerProps.put("key.deserializer",   "org.apache.kafka.common.serialization.StringDeserializer");
         consumerProps.put("value.deserializer", "org.apache.kafka.common.serialization.StringDeserializer");
         KafkaConsumer<String, String> consumer = new KafkaConsumer<>(consumerProps);
@@ -55,10 +55,13 @@ public class KafkaHandler { // hardcoded, treat as an extension of Main
         }
     }
 
-    public void sendPayments(ArrayList<Document> payments) {
+    public void sendPayments(List<Document> payments, List<Document> cleaned) {
         for (Document payment : payments) {
             String json = payment.toJson();
             producer.send(new ProducerRecord<>("psd_visualizer", json));
+        }
+        for (Document payment : cleaned) {
+            String json = payment.toJson();
             producer.send(new ProducerRecord<>("psd_analyzer", json));
         }
     }

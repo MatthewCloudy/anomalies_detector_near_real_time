@@ -1,17 +1,6 @@
-from collections import deque
-from math import radians, sin, cos, sqrt, atan2, log10
-from pymongo import MongoClient
-from config import MONGO_DB, MONGO_URI
-
-
-MARKERS = ["circle", "square", "diamond", "cross", "x", "triangle-up", "star", "star-triangle-up"]
-
-def haversine_km(lat1, lon1, lat2, lon2):
-    r = 6371.0
-    dlat = radians(lat2 - lat1)
-    dlon = radians(lon2 - lon1)
-    a = (sin(dlat / 2) ** 2 + cos(radians(lat1)) * cos(radians(lat2)) * sin(dlon / 2) ** 2)
-    return 2 * r * atan2(sqrt(a), sqrt(1 - a))
+from math import radians, sin, cos, sqrt, atan2
+from pymongo import MongoClient, DESCENDING
+from config import MONGO_DB, MONGO_URI, MONGO_COLLECTION_USERS, MONGO_DB_VISUALIZER, MONGO_COLLECTION_PAYMENTS
 
 
 class User:
@@ -23,14 +12,21 @@ class User:
         self.home_latitude = float(home["latitude"])
         self.home_longitude = float(home["longitude"])
 
-        self.payments = deque(maxlen=100)
+        self.markers = ["circle", "square", "diamond", "cross", "x", "triangle-up", "star", "star-triangle-up"]
 
-    def insert_payment(self, payment):
+    def _haversine_km(self, lat, lon):
+        r = 6371.0
+        dlat = radians(lat - self.home_latitude)
+        dlon = radians(lon - self.home_longitude)
+        a = (sin(dlat / 2) ** 2 + cos(radians(self.home_latitude)) * cos(radians(lat)) * sin(dlon / 2) ** 2)
+        return 2 * r * atan2(sqrt(a), sqrt(1 - a))
+
+    def build_payment(self, payment):
         amount_pln = int(payment["amountGr"]) / 100
 
-        distance = haversine_km(self.home_latitude, self.home_longitude, float(payment["latitude"]), float(payment["longitude"]))
+        distance = self._haversine_km(float(payment["latitude"]), float(payment["longitude"]))
 
-        hour = (int(payment["localMsEpoch"]) // 3600000.0) % 24.0
+        hour = (float(payment["localMsEpoch"]) / 3600000.0) % 24.0
 
         try:
             marker_idx = self.card_ids.index(int(payment["cardId"]))
@@ -42,7 +38,7 @@ class User:
             "y": max(amount_pln, 0.01),
             "marker": {
                 "color": distance,
-                "symbol": MARKERS[marker_idx % len(MARKERS)],
+                "symbol": self.markers[marker_idx % len(self.markers)],
                 "colorscale": [[0, "blue"], [0.2, "cyan"], [0.5, "yellow"], [1.0, "red"]],
                 "cmin": 0,
                 "cmax": 200,
@@ -51,20 +47,34 @@ class User:
             "customdata": payment,
         }
 
-        self.payments.append(point)
-
-    def get_payments(self):
-        return list(self.payments)
+        return point
 
 
-def load_users():
-    client = MongoClient(MONGO_URI)
-    db = client[MONGO_DB]
+class UserManager:
+    def __init__(self):
+        self.client = MongoClient(MONGO_URI)
+        self.db = self.client[MONGO_DB]
+        self.db_visualizer = self.client[MONGO_DB_VISUALIZER]
+        self.users = self.load_users()
 
-    result = {}
+    def load_users(self):
+        result = {}
+        for record in self.db[MONGO_COLLECTION_USERS].find():
+            user = User(record)
+            result[str(user.user_id)] = user
+        return result
 
-    for record in db["users"].find():
-        user = User(record)
-        result[str(user.user_id)] = user
+    def get_payments(self, user_id):
+        records = (
+            self.db_visualizer[MONGO_COLLECTION_PAYMENTS]
+            .find({"userId": int(user_id)}, {"_id": 0})
+            .sort("utcMsEpoch", DESCENDING)
+            .limit(100)
+        )
 
-    return result
+        records_list = list(records)
+        if not records_list:
+            return []
+
+        user = self.users[str(user_id)]
+        return [user.build_payment(payment) for payment in records_list]

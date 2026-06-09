@@ -23,9 +23,17 @@ public class Main {
             command.appendFraudPayments(executor, fraudGenerator);
 
             ArrayList<Document> documents = executor.executeAll();
+            List<Document> cleaned = documents.stream()
+                .map(doc -> {
+                    Document copy = new Document(doc);
+                    copy.remove("isFraud");
+                    copy.remove("groundTruth");
+                    return copy;
+                })
+                .toList();
 
-            mongo.sendPayments(documents);
-            kafka.sendPayments(documents);
+            mongo.sendPayments(cleaned);
+            kafka.sendPayments(documents, cleaned);
 
             date = date.plusDays(1);
             mongo.updateDate(date);

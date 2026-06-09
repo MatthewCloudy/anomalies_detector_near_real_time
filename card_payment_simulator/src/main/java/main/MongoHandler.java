@@ -11,6 +11,7 @@ import org.bson.Document;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -69,7 +70,7 @@ public class MongoHandler { // hardcoded, treat as an extension of Main
         return LocalDate.parse(Objects.requireNonNull(dateCollection.find().first()).getString("date"));
     }
 
-    public void sendPayments(ArrayList<Document> payments) {
+    public void sendPayments(List<Document> payments) {
         if (payments.isEmpty()) { return; }
         paymentCollection.insertMany(payments);
     }
