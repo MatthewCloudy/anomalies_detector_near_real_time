@@ -42,7 +42,6 @@ def page_data(users):
 
     fig = go.Figure()
     cards = set()
-    show_scale = True
 
     for point in payments:
         card_id = point["customdata"]["cardId"]
@@ -51,11 +50,12 @@ def page_data(users):
                 x=[point["x"]],
                 y=[point["y"]],
                 mode="markers",
-                marker={**point["marker"], "showscale": show_scale},
-                customdata=[point.get("customdata")],
+                marker={**point["marker"]},
+                customdata=[[point["customdata"].get("amountPln")]],
                 hovertemplate=(
                     "Godzina: %{x}<br>"
-                    "Kwota: %{y:.2f} PLN<br>"
+                    "Odległość od domu: %{y:.2f} km<br>"
+                    "Kwota: %{customdata[0]:.2f} zł<br>"
                     "<extra></extra>"
                 ),
                 name=f'Karta {card_id}',
@@ -63,12 +63,11 @@ def page_data(users):
             )
         )
         cards.add(card_id)
-        show_scale = False
 
     fig.update_layout(
         title=f"Użytkownik {user_id}",
-        xaxis=dict(title="Godzina", range=[0, 24]),
-        yaxis=dict(title="Kwota (zł)", type="log", tickformat=".2~s", minor=dict(showgrid=True, gridcolor="rgba(200,200,200,0.3)")),
+        xaxis=dict(title="Godzina dnia", range=[0, 24]),
+        yaxis=dict(title="Odległość od domu (km)", type="log", tickformat=".2~s", minor=dict(showgrid=True, gridcolor="rgba(200,200,200,0.3)")),
         legend=dict(x=1.12),
         height=700,
     )

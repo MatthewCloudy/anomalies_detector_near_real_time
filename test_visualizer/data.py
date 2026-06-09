@@ -1,4 +1,4 @@
-from math import radians, sin, cos, sqrt, atan2
+from math import radians, sin, cos, sqrt, atan2, log10
 from pymongo import MongoClient, DESCENDING
 from config import MONGO_DB, MONGO_URI, MONGO_COLLECTION_USERS, MONGO_DB_VISUALIZER, MONGO_COLLECTION_PAYMENTS
 
@@ -35,16 +35,13 @@ class User:
 
         point = {
             "x": hour,
-            "y": max(amount_pln, 0.01),
+            "y": distance,
             "marker": {
-                "color": distance,
                 "symbol": self.markers[marker_idx % len(self.markers)],
-                "colorscale": [[0, "blue"], [0.2, "cyan"], [0.5, "yellow"], [1.0, "red"]],
-                "cmin": 0,
-                "cmax": 200,
-                "colorbar": {"title": "Odległość"},
+                "size": 5 * (log10(max(amount_pln, 0.02))),
+                "color": "blue",
             },
-            "customdata": payment,
+            "customdata": {**payment, "amountPln": amount_pln},
         }
 
         return point
