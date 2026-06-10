@@ -31,13 +31,7 @@ public class PaymentCard {
         this(serialized.getLong("cardId"), serialized.getLong("userId"), serialized.getLong("limitGr"));
     }
 
-    public void trustedWithdraw(long amountGr, LocalDateTime utcTime) {
-        LocalDate utcDate = utcTime.toLocalDate();
-        if (utcDate.isAfter(lastPayment)) {
-            currentLimitGr = limitGr;
-            lastPayment = utcDate;
-        }
-
+    public void trustedWithdraw(long amountGr) {
         currentLimitGr -= amountGr;
         while (currentLimitGr < 0) { currentLimitGr += 10000; }
     }
@@ -57,5 +51,11 @@ public class PaymentCard {
 
     public long getCurrentLimitGr() { return currentLimitGr; }
 
-    public boolean canAfford(long amountGr) { return currentLimitGr > 0 && amountGr <= currentLimitGr; }
+    public boolean canAfford(long amountGr) {
+        return currentLimitGr > 0 && amountGr <= currentLimitGr;
+    }
+
+    public void resetLimit() {
+        this.currentLimitGr =  this.limitGr;
+    }
 }

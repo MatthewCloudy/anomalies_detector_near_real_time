@@ -17,6 +17,7 @@ import java.util.List;
 
 public class AnomalyDetection extends KeyedProcessFunction<Long, PaymentEvent, Anomaly> {
     private ValueState<CardStats> cardStatsState;
+    private ListState<Long> dayFlagsState;
     private ListState<Long> transactionTimestampsState;
     private ListState<PaymentPoint> sameLocationHistoryState;
     private ListState<Long> burstAlertedTimestampsState;
@@ -28,6 +29,10 @@ public class AnomalyDetection extends KeyedProcessFunction<Long, PaymentEvent, A
         ValueStateDescriptor<CardStats> descriptor = 
             new ValueStateDescriptor<>("cardStats", CardStats.class);
         cardStatsState = getRuntimeContext().getState(descriptor);
+
+        ListStateDescriptor<Long> dayFlagsDescriptor =
+            new ListStateDescriptor<>("dayFlags", Long.class);
+        dayFlagsState = getRuntimeContext().getListState(dayFlagsDescriptor);
 
         ListStateDescriptor<Long> timestampsDescriptor =
             new ListStateDescriptor<>("transactionTimestamps", Long.class);
@@ -42,7 +47,7 @@ public class AnomalyDetection extends KeyedProcessFunction<Long, PaymentEvent, A
         burstAlertedTimestampsState = getRuntimeContext().getListState(burstAlertedDescriptor);
 
         rules = Arrays.asList(
-            new HighAmountRule(),
+            new HighAmountRule(dayFlagsState),
             new LocationShiftRule(),
             new HighFrequencyRule(transactionTimestampsState),
             new SameLocationBurstRule(sameLocationHistoryState, burstAlertedTimestampsState)

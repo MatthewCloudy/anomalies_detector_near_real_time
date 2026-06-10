@@ -157,12 +157,13 @@ def page_alarms(alarms: pd.DataFrame) -> None:
 
         min_score, max_score = None, None
         if 'score' in alarms.columns:
-            min_score, max_score = st.slider(
-                'Zakres ocen ryzyka',
-                float(alarms['score'].min()),
-                float(alarms['score'].max()),
-                (float(alarms['score'].min()), float(alarms['score'].max())),
-            )
+            score_min = float(alarms['score'].min())
+            score_max = float(alarms['score'].max())
+
+            if score_min == score_max:
+                score_min = 0.0
+
+            min_score, max_score = st.slider('Zakres ocen ryzyka', score_min, score_max, (score_min, score_max))
 
     filtered = filter_alarms(
         alarms,

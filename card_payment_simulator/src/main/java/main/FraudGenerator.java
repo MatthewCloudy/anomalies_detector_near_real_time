@@ -48,11 +48,19 @@ public class FraudGenerator {
 
         Location location = new Location(user.getDay().location());
 
-        double valueZl = (double) card.getMaxLimitGr() * 0.009;
+        LocalDateTime baseTime = Rng.datetimeNear(user.getDay().date(), Rng.uniform(8, 23), 120);
 
-        LocalDateTime datetime = Rng.datetimeNear(user.getDay().date(), Rng.uniform(8, 23), 120);
+        double valueZl = (double) card.getMaxLimitGr() / 100.0;
 
-        return new FraudPayment[]{new FraudPayment(card, valueZl, datetime, location)};
+        FraudPayment[] payments = new FraudPayment[5];
+        for (int i = 0; i < 5; i++) {
+            double value = valueZl * (0.9 - i * 0.1); // 90%, 80%, ..., 50% - the first passing payment will be the only one occurring
+
+            LocalDateTime paymentTime = baseTime.plusSeconds(10 * i);
+
+            payments[i] = new FraudPayment(card, value, paymentTime, location);
+        }
+        return payments;
     }
 
     Payment[] localWithdrawSpam(long userId, long cardId) {

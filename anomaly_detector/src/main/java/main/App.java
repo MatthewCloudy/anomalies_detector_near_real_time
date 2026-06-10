@@ -26,7 +26,7 @@ public class App {
         // Kafka source: read raw JSON events from psd_analyzer
         FlinkKafkaConsumer<String> kafkaSource =
             new FlinkKafkaConsumer<>("psd_analyzer", new SimpleStringSchema(), kafkaProperties);
-        kafkaSource.setStartFromEarliest();
+        kafkaSource.setStartFromLatest();
 
         DataStream<String> rawStream = env.addSource(kafkaSource);
 

@@ -49,6 +49,7 @@ public abstract class User {
     }
 
     public void newDay(LocalDate date) {
+        for (PaymentCard card : cards) { card.resetLimit(); }
         day = scheduler.scheduleDay(date);
         payments = generator.generatePayments(day, pickCard(day));
     }

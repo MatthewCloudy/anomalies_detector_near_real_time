@@ -23,7 +23,7 @@ public class Payment {
     }
 
     protected Document execute() {
-        card.trustedWithdraw(amountGr, utcTime);
+        card.trustedWithdraw(amountGr);
         return new Document()
             .append("cardId", card.getCardId())
             .append("userId", card.getUserId())
