@@ -1,3 +1,4 @@
+import random
 from math import radians, sin, cos, sqrt, atan2, log10
 from pymongo import MongoClient, DESCENDING
 from config import MONGO_DB, MONGO_URI, MONGO_COLLECTION_USERS, MONGO_DB_VISUALIZER, MONGO_COLLECTION_PAYMENTS
@@ -46,6 +47,9 @@ class User:
 
         return point
 
+    def random_card_id(self):
+        return random.choice(self.card_ids)
+
 
 class UserManager:
     def __init__(self):
@@ -75,3 +79,11 @@ class UserManager:
 
         user = self.users[str(user_id)]
         return [user.build_payment(payment) for payment in records_list]
+
+    def random_fraud(self, frauds):
+        user = random.choice(list(self.users.values()))
+        return {
+            "type": random.choice(frauds),
+            "userId": user.user_id,
+            "cardId": user.random_card_id(),
+        }

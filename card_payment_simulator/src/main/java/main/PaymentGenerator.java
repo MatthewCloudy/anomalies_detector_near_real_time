@@ -74,7 +74,7 @@ public class PaymentGenerator {
         Payment[] payments = new Payment[allPayments];
 
         for (int i = 0; i < allPayments; i++) {
-            if (i < bigPayments)            { amount = Rng.uniform(1000, 10000); }
+            if (i < bigPayments)            { amount = Rng.gauss(1000, 250); }
             else if (i < bigMediumPayments) { amount = Rng.gauss(200, 50); }
             else                            { amount = Rng.gauss(50, 30); }
             amount = Math.max(1.0, amount * valueMultiplier);

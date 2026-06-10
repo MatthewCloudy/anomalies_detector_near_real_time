@@ -15,7 +15,7 @@ public class StandardUser extends User {
 
         this.generator = new PaymentGenerator(dailySmallPayments, dailyMediumPayments, dailyBigPayments, dayStart, spendingsMultiplier);
 
-        long cardLimit = Math.clamp((long) Rng.gauss(500, 500), 100, 10000);
+        long cardLimit = Math.clamp((long) Rng.gauss(1000, 1000), 100, 10000);
         long cardLimitGr = Math.max(10000, cardLimit * (long) spendingsMultiplier / 100 * 10000);
 
         this.cards = new PaymentCard[]{new PaymentCard(userId, cardLimitGr)};

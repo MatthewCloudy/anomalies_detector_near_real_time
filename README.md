@@ -18,7 +18,7 @@ MONGO_INITDB_ROOT_PASSWORD=password
 
 Wizualizator alarmów: http://localhost:8501/
 
-Testowy wizualizator danych ze sterowaniem generatorem: http://localhost:8081/
+Testowy wizualizator danych ze sterowaniem generatorem: http://localhost:8502/
 
 Flink UI: http://localhost:8081/
 

@@ -29,13 +29,12 @@ from ui import (
     apply_theme,
     page_header,
     render_detail_grid,
-    render_refresh_controls,
     render_tags,
     sidebar_nav,
 )
 
 
-@st.cache_data(ttl=30, show_spinner=False)
+@st.cache_data(ttl=None, show_spinner=False)
 def load_data():
     return load_payments(), load_alarms()
 
@@ -288,10 +287,6 @@ def main() -> None:
         initial_sidebar_state='expanded',
     )
     apply_theme()
-
-    refresh_count = render_refresh_controls()
-    if refresh_count > 0:
-        load_data.clear()
 
     page = sidebar_nav()
 

@@ -258,14 +258,6 @@ def sidebar_nav() -> str:
     return st.session_state.page
 
 
-def render_refresh_controls() -> int:
-    from streamlit_autorefresh import st_autorefresh
-
-    count = st_autorefresh(interval=5000, limit=None, key='auto_refresh')
-    st.sidebar.caption(f'Ostatnia aktualizacja: {datetime.now().strftime("%H:%M:%S")}')
-    return count
-
-
 def page_header(title: str, subtitle: str) -> None:
     st.markdown(
         f"""

@@ -4,7 +4,7 @@ import plotly.graph_objects as go
 from kafka import KafkaProducer
 from config import KAFKA_BOOTSTRAP, GENERATOR_TOPIC
 from data import UserManager
-from ui import apply_theme, render_refresh_controls, sidebar_nav
+from ui import apply_theme, sidebar_nav
 
 
 @st.cache_resource
@@ -78,10 +78,23 @@ def page_data(users):
         st.json([p.get("customdata") for p in payments], expanded=False)
 
 
-def page_control():
+def page_control(users):
     st.title("Sterowanie generatorem")
 
-    raw_tab, builder_tab = st.tabs(["Surowy JSON", "Generator komendy"])
+    raw_tab, random_tab, builder_tab = st.tabs(["Surowy JSON", "Losowa symulacja", "Generator komendy"])
+
+    messages = ["simulate", "shutdown"]
+    labels_message = {
+        "simulate": "Zasymuluj dzień",
+        "shutdown": "Zamknij symulator",
+    }
+    frauds = ["localMassWithdraws", "localBigWithdraw", "localWithdrawSpam", "globalWithdrawSpam"]
+    labels_fraud = {
+        "localMassWithdraws": "Lokalne masowe wypłaty",
+        "localBigWithdraw": "Lokalna duża wypłata",
+        "localWithdrawSpam": "Dużo lokalnych wypłat w podobnym czasie",
+        "globalWithdrawSpam": "Dużo globalnych wypłat w podobnym czasie",
+    }
 
     with raw_tab:
         with st.form("raw_json_form"):
@@ -99,22 +112,21 @@ def page_control():
             except Exception as e:
                 st.error(str(e))
 
+    with random_tab:
+        with st.form("random_tab"):
+            days = st.number_input("Liczba dni", min_value=1, step=1)
+            anomalies = st.number_input("Liczba anomalii na dzień", min_value=1, step=1)
+            clicked = st.form_submit_button("Symuluj")
+
+        if clicked:
+            for _ in range(int(days)):
+                payload = {"type": "simulate", "fraudCommands": [users.random_fraud(frauds) for _ in range(int(anomalies))]}
+                send_to_kafka(payload)
+
+
     with builder_tab:
         if "fraud_commands" not in st.session_state:
             st.session_state.fraud_commands = []
-
-        messages = ["simulate", "shutdown"]
-        labels_message = {
-            "simulate": "Zasymuluj dzień",
-            "shutdown": "Zamknij symulator",
-        }
-        frauds = ["localMassWithdraws", "localBigWithdraw", "localWithdrawSpam", "globalWithdrawSpam"]
-        labels_fraud = {
-            "localMassWithdraws": "Lokalne masowe wypłaty",
-            "localBigWithdraw": "Lokalna duża wypłata",
-            "localWithdrawSpam": "Dużo lokalnych wypłat w podobnym czasie",
-            "globalWithdrawSpam": "Dużo globalnych wypłat w podobnym czasie",
-        }
 
         message_type = st.selectbox("Typ wiadomości", messages, format_func=lambda x: labels_message[x])
         with st.form("add_command"):
@@ -176,15 +188,11 @@ def main() -> None:
         st.session_state.users = load_data()
     users = st.session_state.users
 
-    refresh_count = render_refresh_controls()
-    if refresh_count > 0:
-        load_data.clear()
-        st.session_state.pop("users", None)
-
     page = sidebar_nav()
 
     if st.sidebar.button('Odśwież teraz', width='stretch', type='primary'):
         load_data.clear()
+        st.session_state.pop("users", None)
         st.rerun()
 
     st.sidebar.metric('Użytkownicy w bazie', len(users.users))
@@ -192,7 +200,7 @@ def main() -> None:
     if page == 'Dane':
         page_data(users)
     else:
-        page_control()
+        page_control(users)
 
 
 if __name__ == '__main__':
