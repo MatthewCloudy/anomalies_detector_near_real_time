@@ -322,9 +322,11 @@
     	
     	\newpage
     	\subsection{Detekcja anomalii}
-    		(rysunki \ref{fig:stats1}. i \ref{fig:stats2}.) (rysunek \ref{fig:stats3}.)
-    		[TODO]
+    		Rysunki \ref{fig:stats1}. i \ref{fig:stats2}. przestawiają statystyki wykrywania anomalii przy symulacji działającej przez 8 tygodni (56 dni) przy trzech losowych anomaliach dziennie. Widać na nich, że detekcja jest zadowalająca dla wszystkich klas oprócz tej z wysokimi płatnościami. Jest to spowodowane faktem, że użytkownicy sami wykonują od czasu do czasu duże płatności i pojedyncza anomalia jest trudna do wykrycia (z tego powodu też analizowane jest okno czasowe zamiast jednego dnia).
     		
+    		Aby sprawdzić wykrywanie tej klasy, przeprowadzono osobną symulację na przestrzeni 2 tygodni, gdzie 7 użytkowników ma codziennie do czynienia z tą anomalią. Wyniki są widoczne na rysunku \ref{fig:stats3}. Pokazują one, że ta klasa jest możliwa do wykrycia, ale konieczność wypełnienia okna powoduje dopuszczenie części płatności bez alarmu. Ponadto niektórzy użytkownicy mają bardzo niskie limity na karcie (od 100 zł), przez co część transakcji jest trudna do oznaczenia jako anomalia.
+    		
+    		Wśród detekcji zdarzają się przypadki fałszywie pozytywne. Wynikają one z tego, że symulowani użytkownicy mogą sami z siebie wykonać wiele płatności w jednym dniu lub zużyć limit karty kilka dni z rzędu. Wykrycia dotyczące zmiany lokalizacji mogą również wynikać z uproszczeń w symulatorze -- możliwe jest wykonanie płatności pod koniec dnia w późnej strefie czasowej, a następnie kolejnej rano we wczesnej strefie czasowej (np. przed/po urlopie lub przy dwóch podróżach bezpośrednio po sobie).
     		
     		\begin{figure}[H]
     			\centering
