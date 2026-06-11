@@ -1,6 +1,7 @@
 .idea
 out
 card_payment_simulator/target
+anomaly_detector/target
 report/*.aux
 report/*.log
 report/*.toc
