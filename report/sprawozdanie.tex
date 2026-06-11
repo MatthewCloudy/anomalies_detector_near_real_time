@@ -31,9 +31,64 @@
 	\author{Mateusz Chmurzyński, Kacper Kowalczyk}
 	\maketitle
 	
+	\vspace{3cm}
+	\tableofcontents
+	\newpage
+	
+	\section{Model symulacji}
+		W ramach projektu należało zaimplementować generację zwyczajnych płatności oraz anomalii do wykrywania. W związku z tym trzeba było założyć pewien model symulacji prowadzący do rejestrowania transakcji i przygotować anomalie wraz z metodami ich wykrywania.
+		\subsection{Założenia dotyczące generowania płatności}
+			Generacja danych odbywa się poprzez symulację działań ludzi o różnych profilach zachowania, miejscach zamieszkania czy majętności. W symulacji przewidziane są naturalne zmiany lokalizacji oraz kwot płatności. Profile użytkowników:
+			\begin{itemize}
+				\item zwykli ludzie (7000 użytkowników, 7000 kart) -- mieszkają w mieście lub na wsi (dojeżdżając do pracy do miasta), okazjonalnie jadą na wakacje;
+				\item biznesmeni (500 użytkowników, 1000 kart) -- mieszkają w dużym mieście, okazjonalnie jadą w delegację lub na wakacje; wydają więcej pieniędzy i mają osobną kartę do delegacji;
+				\item podróżnicy (500 użytkowników, 2000 kart) -- domyślnie mieszkają w losowym miejscu w Polsce, ale często jadą na wakacje; wydają więcej pieniędzy i używają różnych instrumentów płatniczych.
+			\end{itemize}
+			
+			Profile czasu płatności:
+			\begin{itemize}
+				\item ustrukturyzowany (biznesmeni, 50\% podróżników i 66\% zwykłych ludzi w dni robocze) -- drobne płatności losowo w ciągu dnia, średnie i duże po pracy;
+				\item losowy (50\% podróżników i 33\% zwykłych ludzi (bezrobotni), wszyscy w weekendy i podczas urlopu) -- płatności losowo w ciągu dnia.
+			\end{itemize}
+			
+			Profile płatności:
+			\begin{itemize}
+				\item małe -- typowo 50 $\pm$ 30 zł, pojawiają się 100 razy do roku;
+				\item średnie -- typowo 200 $\pm$ 50 zł, pojawiają się 50 razy do roku;
+				\item duże -- typowo 1000 $\pm$ 250 zł, pojawiają się 2 razy do roku;
+			\end{itemize}
+			
+			Dodatkowe założenia:
+			\begin{itemize}
+				\item wsie są reprezentowane przez losowe współrzędne w Polsce;
+				\item jest zdefiniowany zbiór miast i miejsc wypoczynkowych ze współrzędnymi i strefą czasową;
+				\item jeżeli ktoś w danym dniu pracuje, to wydaje pieniądze w pobliżu miejsca pracy; w przeciwnym razie robi to w okolicy miejsca pobytu;
+				\item urlopy i delegacje są generowane raz na tydzień;
+				\item wakacje zwiększają wydatki i częstotliwość płatności;
+				\item preferencje symulowanych osób (godziny aktywności, wydatki, podróże), terminy urlopów i delegacji czy czas i wartość płatności są ustalane z elementem losowości;
+				\item dane z generatora mają znacznik czasowy dla UTC i czasu lokalnego w celu uproszczenia modelu w zakresie przekształcania stref czasowych;
+				\item użytkownicy zwiększają limit karty przed dokonaniem przekraczającej go płatności, a oszuści nie mają takiej możliwości;
+				\item odrzucone płatności nie są rejestrowane w systemie.
+			\end{itemize}
+		\newpage
+		\subsection{Anomalie i ich wykrywanie}
+			W symulacji założono cztery różne anomalie dotyczące wybranego użytkownika i karty:
+			\begin{itemize}
+				\item \texttt{localBigWithdraw} -- jedna duża wypłata (jak najszybsze wyciągnięcie pieniędzy);
+				\item \texttt{localWithdrawSpam} -- seria małych wypłat w podobnym miejscu i czasie (również wyczyszczenie karty, ale rozbite na więcej transakcji);
+				\item \texttt{globalWithdrawSpam} -- seria małych wypłat z całego świata w podobnym czasie (jak wyżej, ale wykonywane przez globalną sieć przy np. wycieku danych);
+				\item \texttt{localMassWithdraws} -- seria wypłat w ciągu dnia (bardziej dyskretne pobieranie środków z karty).
+			\end{itemize}
+			Powyższe anomalie są wykrywane przez następujące reguły:
+			\begin{itemize}
+				\item \texttt{HIGH\_AMOUNT} -- alarm jest generowany, jeżeli w 3 z 4 ostatnich dni na karcie odnotowano płatności o kwocie powyżej 75 zł zużywające większość pozostałego limitu;
+				\item \texttt{LOCATION\_SHIFT} -- analizowane są dwie występujące po sobie transakcje dla tej samej karty, alarm jest zgłaszany gdy pojawi się niemożliwy fizycznie skok z miejsca na miejsce analizując prędkość i dodatkowe warunki;
+				\item \texttt{HIGH\_FREQUENCY} -- 6 lub więcej płatności w oknie 30 minut powoduje alarm;
+				\item \texttt{SAME\_LOCATION\_BURST} -- alarm jest generowany, jeżeli w oknie 24 godzin odnotowano 8 transakcji bliskich geograficznie o podobnych wartościach, gdzie każda stanowi co najmniej 7\% limitu.
+			\end{itemize}
+	\newpage
 	\section{Architektura rozwiązania}
-        \subsection{Schemat architektury}
-        Schemat architektury przedstawiony jest na rysunku \ref{fig:architektura}. Elementy systemu uruchamiane są jako odpowiednie kontenery Dockera.
+		Rozwiązanie składa się z generatora danych, analizatora anomalii, wizualizatorów danych i komponentów pomocniczych przetwarzających czy składujących dane. Użytkownik ma dostęp ma dostęp do systemu poprzez interfejsy przeglądarkowe. Schemat architektury przedstawiony jest na rysunku \ref{fig:architektura}. Elementy systemu uruchamiane są jako odpowiednie kontenery Dockera. Część komponentów wymaga kilku kontenerów, np. Kafka i Kafdrop czy analizator i Flink.
 
         \begin{figure}[H]
             \centering
@@ -43,111 +98,63 @@
         \end{figure}
         
 		\subsection{Symulator danych płatniczych}
-			Generator transakcji spełnia swoją funkcję poprzez symulowanie działalności użytkowników i generowanie płatności dla danego dnia. Aby zapewnić różnorodność danych, zdefiniowany jest zbiór profili użytkowników, planów dnia i skali płatności. Komponent wczytuje polecenia z Kafki (przez topic \texttt{psd\_generator}) i wysyła do niej dane płatnicze dla analizatora (topic \texttt{psd\_analyzer}) i wizualizatora (topic \texttt{psd\_visualizer}). Kopie danych trafiają również do MongoDB -- do kolekcji \texttt{payments} w bazie \texttt{psd}.
-			
-			W bazie przechowywany jest też ostatni dzień (\texttt{date}) i konfiguracja symulacji  (\texttt{users}). Dzięki nim można uruchamiać ponownie komponenty i uzyskiwać płatności dla tych samych parametrów. Wizualizator ma też w ten sposób więcej informacji. Serializacja pozwala odtworzyć użytkowników i ich karty, bez przechowywania tymczasowych danych.
-			
-			\subsubsection{Założenia dotyczące symulacji}
-		
-				Profile użytkowników:
-				\begin{itemize}
-					\item zwykli ludzie (7000 użytkowników, 7000 kart) -- mieszkają w mieście lub na wsi (dojeżdżając do pracy do miasta), okazjonalnie jadą na wakacje;
-					\item biznesmeni (500 użytkowników, 1000 kart) -- mieszkają w dużym mieście, okazjonalnie jadą w delegację lub na wakacje; wydają więcej pieniędzy i mają osobną kartę do delegacji;
-					\item podróżnicy (500 użytkowników, 2000 kart) -- domyślnie mieszkają w losowym miejscu w Polsce, ale często jadą na wakacje; wydają więcej pieniędzy i używają różnych instrumentów płatniczych.
-				\end{itemize}
-				
-				Profile czasu płatności:
-				\begin{itemize}
-					\item ustrukturyzowany (biznesmeni, 50\% podróżników i 66\% zwykłych ludzi w dni robocze) -- drobne płatności losowo w ciągu dnia, średnie i duże po pracy;
-					\item losowy (50\% podróżników i 33\% zwykłych ludzi (bezrobotni), wszyscy w weekendy i podczas urlopu) -- płatności losowo w ciągu dnia.
-				\end{itemize}
-				
-				Profile płatności:
-				\begin{itemize}
-					\item małe -- typowo 50 $\pm$ 30 zł, pojawiają się 100 razy do roku;
-					\item średnie -- typowo 200 $\pm$ 50 zł, pojawiają się 50 razy do roku;
-					\item duże -- typowo 1000 $\pm$ 250 zł, pojawiają się 2 razy do roku;
-				\end{itemize}
-				
-				Dodatkowe założenia:
-				\begin{itemize}
-					\item wsie są reprezentowane przez losowe współrzędne w Polsce;
-					\item jest zdefiniowany zbiór miast i miejsc wypoczynkowych ze współrzędnymi i strefą czasową;
-					\item jeżeli ktoś w danym dniu pracuje, to wydaje pieniądze w pobliżu miejsca pracy; w przeciwnym razie robi to w okolicy miejsca pobytu;
-					\item urlopy i delegacje są generowane raz na tydzień;
-					\item wakacje zwiększają wydatki i częstotliwość płatności;
-					\item preferencje symulowanych osób (godziny aktywności, wydatki, podróże), terminy urlopów i delegacji czy czas i wartość płatności są ustalane z elementem losowości;
-					\item dane z generatora mają znacznik czasowy dla UTC i czasu lokalnego w celu uproszczenia modelu w zakresie przekształcania stref czasowych;
-					\item użytkownicy zwiększają limit karty przed dokonaniem przekraczającej go płatności, a oszuści nie mają takiej możliwości;
-					\item odrzucone płatności nie są rejestrowane w systemie.
-				\end{itemize}
-			\subsubsection{Kod symulatora}
-				Symulator został napisany w Javie i jest budowany za pomocą Mavena. Wykorzystywane klasy:
-				\begin{itemize}
-					\item \texttt{User} -- klasa reprezentująca użytkownika. Można jej użyć do wygenerowania płatności na dany dzień. Jest to klasa abstrakcyjna -- \texttt{StandardUser}, \texttt{BusinessUser} i \texttt{TravelingUser} są jej konkretyzacjami definiującymi poszczególne profile użytkowników.
-					\item \texttt{PaymentCard} -- klasa reprezentująca kartę płatniczą. Śledzi limit wydatków na dany dzień.
-					\item \texttt{DayScheduler} -- klasa wydzielona z \texttt{User} do układania planu dnia użytkownika: zajęcia (enum \texttt{DayType}), lokalizacja (klasa \texttt{Location}).
-					\item \texttt{Locations} -- klasa ze statyczną zawartością przechowująca lokalizacje dla miast i miejscowości wypoczynkowych. 
-					\item \texttt{PaymentGenerator} -- klasa wydzielona z \texttt{User} do generowania płatności na dany dzień.
-					\item \texttt{FraudGenerator} -- klasa generująca anomalie płatnicze.
-					\item \texttt{Payment} -- klasa reprezentująca płatność. \texttt{FraudPayment} jest jej specjalizacją, dla której płatności nie przechodzą w przypadku osiągnięcia limitu na karcie dla danego dnia. Płatności są gromadzone w ramach dnia i później masowo wykonywane przez zagnieżdżoną klasę \texttt{Executor}.
-					\item \texttt{Rng} -- klasa ze statyczną zawartością opakowująca generowanie losowych wartości i realizacje rozkładów Gaussa, Poissona czy jednorodnego. 
-					\item \texttt{KafkaHandler} -- klasa opakowująca interakcje z Kafką: tworzenie połączenia, wczytywanie i zapisywanie danych.
-					\item \texttt{MongoHandler} -- jak wyżej, ale dla MongoDB.
-					\item \texttt{Command} -- klasa reprezentująca komendę wczytaną z Kafki: symulacja dnia normalnie lub z zadanymi anomaliami, zamknięcie programu.
-					\item \texttt{Main} -- klasa z główną funkcją.
-				\end{itemize}
-			\subsubsection{Dostępne anomalie}
-				Symulator może generować cztery różne anomalie dotyczące wybranego użytkownika i karty:
-				\begin{itemize}
-					\item \texttt{localMassWithdraws} -- seria wypłat w ciągu dnia (np. dyskretne pobieranie środków z karty);
-					\item \texttt{localBigWithdraw} -- jedna duża wypłata (jak najszybsze wyciągnięcie pieniędzy);
-					\item \texttt{localWithdrawSpam} -- seria małych wypłat w podobnym miejscu i czasie (również wyczyszczenie karty, ale rozbite na więcej transakcji);
-					\item \texttt{globalWithdrawSpam} -- seria małych wypłat z całego świata w podobnym czasie (jak wyżej, ale wykonywane przez globalną sieć przy np. wycieku danych).
-				\end{itemize}
+			Generator transakcji spełnia swoją funkcję poprzez symulowanie działalności użytkowników i generowanie płatności dla danego dnia. Komponent wczytuje polecenia z Kafki oraz wysyła do niej dane płatnicze dla analizatora i testowego konsumenta. Kopie danych trafiają również do MongoDB. Jest tam też przechowywany ostatni dzień i konfiguracja (dane użytkowników) symulacji. Dzięki nim można uruchamiać ponownie komponenty i uzyskiwać płatności dla tych samych parametrów. Wizualizatory mają też w ten sposób więcej informacji. Serializacja pozwala odtworzyć użytkowników i ich karty, bez przechowywania tymczasowych danych.	Symulator został napisany w Javie i jest budowany za pomocą Mavena. Wykorzystywane klasy:
+			\begin{itemize}
+				\item \texttt{User} -- klasa reprezentująca użytkownika, której można użyć do wygenerowania płatności na dany dzień; jest to klasa abstrakcyjna -- \texttt{StandardUser}, \texttt{BusinessUser} i \texttt{TravelingUser} są jej konkretyzacjami definiującymi poszczególne profile użytkowników;
+				\item \texttt{PaymentCard} -- klasa reprezentująca kartę płatniczą, która śledzi limit wydatków na dany dzień.
+				\item \texttt{DayScheduler} -- klasa wydzielona z \texttt{User} do układania planu dnia użytkownika: zajęcia (enum \texttt{DayType}), lokalizacja (klasa \texttt{Location});
+				\item \texttt{Locations} -- klasa ze statyczną zawartością przechowująca lokalizacje dla miast i miejscowości wypoczynkowych;
+				\item \texttt{PaymentGenerator} -- klasa wydzielona z \texttt{User} do generowania płatności na dany dzień.
+				\item \texttt{FraudGenerator} -- klasa generująca anomalie płatnicze;
+				\item \texttt{Payment} -- klasa reprezentująca płatność. \texttt{FraudPayment} jest jej specjalizacją, dla której płatności nie przechodzą w przypadku osiągnięcia limitu na karcie dla danego dnia; płatności są gromadzone w ramach dnia i później masowo wykonywane przez zagnieżdżoną klasę \texttt{Executor};
+				\item \texttt{Rng} -- klasa ze statyczną zawartością opakowująca generowanie losowych wartości i realizacje rozkładów Gaussa, Poissona czy jednorodnego;
+				\item \texttt{KafkaHandler} -- klasa opakowująca interakcje z Kafką: tworzenie połączenia, wczytywanie i zapisywanie danych;
+				\item \texttt{MongoHandler} -- jak wyżej, ale dla MongoDB;
+				\item \texttt{Command} -- klasa reprezentująca komendę wczytaną z Kafki: symulacja dnia normalnie lub z zadanymi anomaliami, zamknięcie programu;
+				\item \texttt{Main} -- klasa z główną funkcją.
+			\end{itemize}
         \subsection{Broker}
-        Broker zrealizowany jest z użyciem Apache Kafka. Zawiera 4 topiki:
-        \begin{itemize}
-            \item psd\_generator - użytkownik publikuje tam szczegóły dla generatora danych. Publikując na ten topik odpowiednie wiadomości możemy symulować generatorem płatności prawidłowe oraz nieprawidłowe.
-            \item psd\_analyzer - publikowane są tutaj transakcje kart płatniczych wygenerowane przez generator danych. Topik czytany jest przez detektor anomalii.
-            \item psd\_visualizer - topik dla celów testowych. Publikowane są na nim dane transakcji z dodatkową informacją, czy transakcja jest poprawna czy nie. Konsument danych zapisuje te transakcje do bazy, które wizualizator odczytuje i porównuje z alarmami.
-            \item psd\_anomalies - na ten topik zgłaszane są alarmy dla transakcji podejrzanych, wykrytych przez detektor anomalii.
-        \end{itemize}
+	        Broker zrealizowany jest z użyciem Apache Kafka. W celu umożliwienia przeglądania jego zawartości, w systemie działa również instancja Kafdropa. Zawiera 4 topiki:
+	        \begin{itemize}
+	            \item \texttt{psd\_generator} -- przechowuje instrukcje dla generatora danych, na podstawie których symulowane są kolejne dni i wstrzykiwane są zadane anomalie;
+	            \item \texttt{psd\_analyzer} -- przechowuje wygenerowane transakcje kart płatniczych do odczytania przez detektor anomalii;
+	            \item \texttt{psd\_visualizer} -- przechowuje testowe dane transakcji z dodatkową informacją, czy transakcja jest anomalią; konsument danych przetwarza je i zapizuje do bazy, z której korzystają później wizualizatory;
+	            \item \texttt{psd\_anomalies} -- przechowuje alarmy dla wykrytych przez detektor anomalii.
+	        \end{itemize}
         \subsection{Detektor anomalii}
-        Detektor anomalii jest aplikacją Flink napisaną w Javie. Detektor opiera się na regułach, które służą wykrywaniu podejrznych transakcji. Zaimplementowane reguły to:
+        Detektor jest programem korzystającym z Flinka, napisanym w Javie i kompilowanym przy pomocy Mavena. Wczytuje z Kafki dane płatnicze, przetwarza je strumieniowo i wysyła na osobny topic alarmy. Opiera się na regułach służących do wykrywania anomalii (podklasy \texttt{AnomalyRule}: \texttt{HighAmountRule}, \texttt{HighFrequencyRule}, \texttt{LocationShiftRule} i \texttt{SameLocationBurstRule}). W ramach pamięci cache wykorzystano również stany Flinka, które zbierają informacje dla każdej karty. Można je w przyszłości utrwalać, aby trwale zapisywać statystyki karty. Wykorzystane stany obejmują:
         \begin{itemize}
-            \item HIGH\_AMOUNT - reguła wykorzystuje średnią i wariancję online, zaczyna działać od 25 transakcji i powyżej transakcji 500 zł. Jeżeli transakcja odbiega ponad 5 odchyleń standardowych od średniej - alarm.
-            \item LOCATION\_SHIFT - analizowane są dwie występujące po sobie transakcje dla tej samej karty, alarm jest zgłaszany gdy pojawi się niemożliwy fizycznie skok z miejsca na miejsce analizując prędkość i dodatkowe warunki.
-            \item HIGH\_FREQUENCY - 6 lub więcej płatności w oknie 30 minut powoduje alarm.
-            \item SAME\_LOCATION\_BURST - szuka w oknie 24 godzin 8 transakcji bliskich geograficznie o podobnych wartościach, gdzie każda stanowi 7\% limitu i zgłasza alarm.
+            \item \texttt{cardStatsState} -- liczba transakcji, średnia i wariancja online, ostatnia lokalizacja i czas; korzysta z tego reguła \texttt{LOCATION\_SHIFT};
+            \item \texttt{dayFlagsState} -- okno z dniami, w których wydano dużo pieniędzy; korzysta z niego reguła \texttt{HIGH\_AMOUNT};
+            \item \texttt{transactionTimestampState} -- lista ostatnich znaczników czasowych płatności na karcie; korzysta z niej reguła \texttt{HIGH\_FREQUENCY};
+            \item \texttt{sameLocationHistoryState} -- historia płatności z ostatnich 24 godzin dla karty; koszysta z niej reguła \texttt{SAME\_LOCATION\_BURST};
+            \item \texttt{burstAlertedTimestampState} -- pomocniczy przy regule \texttt{SAME\_LOCATION\_BURST}; przechowuje płatności, dla których już wygenerowano alarm.
         \end{itemize}
-        W ramach pamięci cache wykorzystano stany Flinka, które zbierają informacje dla każdej karty. Stany Flinka można w przyszłości utrwalać, aby trwale zapisywać statystyki karty. Wykorzystane stany obejmują
-        \begin{itemize}
-            \item cardStatsState - liczba transakcji, średnia i wariancja online, ostatnia lokalizacja i czas, korzysta z niej reguła LOCATION\_SHIFT;
-            \item dayFlagsState - okno z dniami, w których wydano dużo pieniędzy, korzysta z niej reguła HIGH\_AMOUNT
-            \item transactionTimestampState - lista ostatnich znaczników czasowych płatności na karcie, korzysta z niej reguła HIGH\_FREQUENCY
-            \item sameLocationHistoryState - historia płatności z ostatnich 24 godzin dla karty, koszysta z niej reguła SAME\_LOCATION\_BURST
-            \item burstAlertedTimestampState - pomocniczy przy regule SAME\_LOCATION\_BURST, przechowuje które płatności już dostały alarm
-        \end{itemize}
-        \subsection{Baza danych} % TODO przenieść krótkie opisy do architektury
-        Do realizacji bazy danych wykorzystano bazę MongoDB. Przechowywane są w niej szczegóły użytkowników, transakcje i alarmy. Z bazy danych korzystają generator danych oraz wizualizator.
+        \subsection{Baza danych}
+	        Na bazę danych wybrano MongoDB. Generator składuje w bazie \texttt{psd} ostatni dzień symulacji, dane użytkowników i archiwalne płatności (kolejno kolekcje \texttt{date}, \texttt{users} i \texttt{payments}). Natomiast konsument danych wysyła do bazy \texttt{psd\_visualizer} transakcje rozszerzone o dane analityczne i alarmy (kolejno kolekcje \texttt{visualizer\_records} i \texttt{alarm\_records}) dla wizualizatorów.
         \subsection{Konsument danych}
-        Aplikacja Python zapisująca transakcje i alarmy do bazy danych odczytywane z topików psd\_visualizer i psd\_anomalies.
+        	Konsument danych jest napisany w Pythonie. Wczytuje z Kafki testowe dane płatnicze oraz alarmy i porównuje je ze sobą, by określić, czy anomalie są wykrywane i czy są fałszywe detekcje dla zwykłych płatności. Dane wzbogacone o dodatkowe pola oraz alarmy są składowane w bazie do odczytu przez wizualizatory.
         \subsection{Wizualizator dla generatora}
-        	Testowy wizualizator jest aplikacją w Pythonie korzystającą z frameworka Streamlit do prezentacji danych. Umożliwia również podawanie instrukcji sterujących do generatora (topic \texttt{psd\_generator}) poprzez zwykły tekst w JSON, ogólne parametry i ręcznym wstawianiem anomalii na dany dzień. 
+        	Wizualizator dla generacji danych płatniczych jest aplikacją w Pythonie korzystającą z frameworka Streamlit do prezentacji danych. Umożliwia również podawanie instrukcji sterujących do generatora (topic \texttt{psd\_generator}) poprzez zwykły tekst w JSON, ogólne parametry i ręcznym wstawianiem anomalii na dany dzień (rysunek \ref{fig:vis1}.). 
         	
-        	Część wizualizacyjna gromadzi płatności ze wszystkich kart dla danego użytkownika na jednym wykresie. Oś X pokazuje godzinę dnia w lokalnym czasie (co umożliwia obserwację wzorców zachowania), a Y -- odległość miejsca płatności od miejsca zamieszkania (grupuje wizualnie transakcje przeprowadzane w różnych okolicznościach). Rozmiar markera oznacza kwotę płatności, a jego kształt -- wykorzystaną do niej kartę. Całość jest widoczna na rysunku \ref{fig:vis}. Po najechaniu myszką na marker można zobaczyć dokładniejsze wartości.
+        	Część wizualizacyjna gromadzi płatności ze wszystkich kart dla danego użytkownika na jednym wykresie. Oś X pokazuje godzinę dnia w lokalnym czasie (co umożliwia obserwację wzorców zachowania), a Y -- odległość miejsca płatności od miejsca zamieszkania (grupuje wizualnie transakcje przeprowadzane w różnych okolicznościach). Rozmiar markera oznacza kwotę płatności, a jego kształt -- wykorzystaną do niej kartę. Całość jest widoczna na rysunku \ref{fig:vis2}. Po najechaniu myszką na marker można zobaczyć dokładniejsze wartości. Możliwy jest również podgląd surowych danych z bazy.
 
         	\begin{figure}[H]
         		\centering
-        		\includegraphics[width=0.85\linewidth]{images/vis_traveler.png}
-        		\caption{Przykładowa wizualizacja danych.}
-        		\label{fig:vis}
+        		\includegraphics[width=0.85\linewidth]{images/vis1.png}
+        		\caption{Sterowanie symulatorem}
+        		\label{fig:vis1}
         	\end{figure}
-        \subsection{Wizualizator}
-        Docelowy wizualizator również jest napisany z wykorzystaniem Pythona i Streamlita. Pełni dwie funkcje - prezentuje szczegóły zgłoszonych alarmów oraz prezentuje testy działania systemu. Wyliczane są statystyki poprawności zgłoszonych alarmów m.in. takie jak dokładność, macierz pomyłek, precyzja, czułość i inne. [TODO]
-        
-        
+        	
+        	\begin{figure}[H]
+	        	\centering
+	        	\includegraphics[width=0.85\linewidth]{images/vis2.png}
+	        	\caption{Przykładowa wizualizacja danych}
+	        	\label{fig:vis2}
+        	\end{figure}
+        \newpage
+        \subsection{Wizualizator dla analizatora}
+        Wizualizator dla detekcji anomalii również jest napisany z wykorzystaniem Pythona i Streamlita. Umożliwia przeglądanie szczegółów wygenerowanych alarmów z możliwością filtracji wyników i oglądania miejsc dokonywania płatności na mapie (rysunek \ref{fig:dash1}. i \ref{fig:dash2}.). Oprócz tego prezentuje statystyki skuteczności detekcji (widoczne w testach na rysunkach \ref{fig:stats1}.-\ref{fig:stats3}.) takie jak dokładność, macierz pomyłek, precyzja, czułość i inne.
         
         \begin{figure}[H]
         	\centering
@@ -175,8 +182,7 @@
     			db.payments.find().pretty();
     		\end{verbatim}
     		
-    		
-    		
+    		\vspace{2cm}
     		\begin{figure}[H]
     			\centering
     			\includegraphics[width=0.85\linewidth]{images/flink.png}
@@ -229,14 +235,14 @@
     		\begin{figure}[H]
     			\centering
     			\includegraphics[width=0.6\linewidth]{images/mongo3.png}
-    			\caption{Zawartość MongoDB -- alarmy dla wizualizatora}
+    			\caption{Zawartość MongoDB -- płatności dla wizualizatora}
     			\label{fig:mongo3}
     		\end{figure}
     		
     		\begin{figure}[H]
     			\centering
     			\includegraphics[width=0.6\linewidth]{images/mongo4.png}
-    			\caption{Zawartość MongoDB -- płatności dla wizualizatora}
+    			\caption{Zawartość MongoDB -- alarmy dla wizualizatora}
     			\label{fig:mongo4}
     		\end{figure}
 	    \subsection{Generacja zwykłych danych}
@@ -316,6 +322,7 @@
     	
     	\newpage
     	\subsection{Detekcja anomalii}
+    		(rysunki \ref{fig:stats1}. i \ref{fig:stats2}.) (rysunek \ref{fig:stats3}.)
     		[TODO]
     		
     		

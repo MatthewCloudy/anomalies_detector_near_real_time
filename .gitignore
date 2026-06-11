@@ -3,5 +3,6 @@ out
 card_payment_simulator/target
 report/*.aux
 report/*.log
+report/*.toc
 report/*.gz
 .env
