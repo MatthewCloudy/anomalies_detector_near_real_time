@@ -1,0 +1,7 @@
+main/App.class
+main/model/PaymentEvent.class
+main/model/Anomaly.class
+main/model/AnomalyType.class
+main/flink/window/SameLocationBurstWindowFunction.class
+main/flink/window/WindowedAnomalyDetection.class
+main/flink/window/BurstClusterLogic.class

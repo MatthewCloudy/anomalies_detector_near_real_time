@@ -9,7 +9,14 @@ MONGO_INITDB_ROOT_PASSWORD=password
 
 # Uruchomienie
 
-`docker compose up` - do zainstalowania i/lub uruchomienia systemu.
+`docker compose up` — system z domyślnym detektorem **regułowym** (`anomaly_detector`).
+
+Inne moduły detektora (osobne profile / serwisy):
+
+- **Hoeffding:** `docker compose --profile hoeffding up -d --build psd_anomaly_detector_hoeffding`
+- **Okno czasowe:** `docker compose --profile window up -d --build psd_anomaly_detector_window`
+
+Uruchamiaj **tylko jeden** detektor naraz (wspólny task slot Flinka).
 
 `./reset_docker.sh` - do całkowitego wyczyszczenia kontenerów razem z bazą danych.
 

@@ -17,6 +17,7 @@ from config import (
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
 LOGGER = logging.getLogger('visualizer_consumer')
 
+
 PAYMENT_TIME_FIELD = 'utcMsEpoch'
 ALARM_TIME_FIELD = 'eventUtcMs'
 

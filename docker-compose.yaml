@@ -94,6 +94,16 @@ services:
       psd_net:
         ipv4_address: 172.28.0.10
 
+  psd_hoeffding_data_init:
+    image: alpine:3.20
+    container_name: psd_hoeffding_data_init
+    volumes:
+      - hoeffding_model_data:/data
+    command: ["sh", "-c", "mkdir -p /data && chown -R 9999:9999 /data && chmod -R u+rwX /data"]
+    restart: "no"
+    networks:
+      psd_net:
+
   psd_taskmanager:
     image: flink:1.20.1
     container_name: psd_taskmanager
@@ -106,10 +116,14 @@ services:
         taskmanager.host: 172.28.0.11
         env.java.opts.all: -Djava.net.preferIPv4Stack=true
     depends_on:
+      psd_hoeffding_data_init:
+        condition: service_completed_successfully
       psd_jobmanager:
         condition: service_healthy
       psd_kafka:
         condition: service_started
+    volumes:
+      - hoeffding_model_data:/data
     networks:
       psd_net:
         ipv4_address: 172.28.0.11
@@ -119,6 +133,62 @@ services:
       context: ./anomaly_detector
       dockerfile: Dockerfile
     container_name: psd_anomaly_detector
+    restart: on-failure
+    depends_on:
+      psd_kafka:
+        condition: service_started
+      psd_jobmanager:
+        condition: service_healthy
+      psd_taskmanager:
+        condition: service_started
+    environment:
+      KAFKA: psd_kafka:9092
+      FLINK_JOBMANAGER: psd_jobmanager
+      FLINK_PORT: "8081"
+    networks:
+      psd_net:
+
+  psd_anomaly_detector_hoeffding:
+    profiles: ["hoeffding"]
+    build:
+      context: ./anomaly_detector_hoeffding
+      dockerfile: Dockerfile
+    container_name: psd_anomaly_detector_hoeffding
+    restart: on-failure
+    depends_on:
+      psd_hoeffding_data_init:
+        condition: service_completed_successfully
+      psd_kafka:
+        condition: service_started
+      psd_jobmanager:
+        condition: service_healthy
+      psd_taskmanager:
+        condition: service_started
+    environment:
+      KAFKA: psd_kafka:9092
+      FLINK_JOBMANAGER: psd_jobmanager
+      FLINK_PORT: "8081"
+      HOEFFDING_MODE: ${HOEFFDING_MODE:-predict}
+      HOEFFDING_MODEL_PATH: /data/hoeffding_tree.bin
+      HOEFFDING_STATS_PATH: /data/hoeffding_tree.stats.json
+      HOEFFDING_SAVE_EVERY: "100000"
+      HOEFFDING_STATE_EVERY: "100000"
+      HOEFFDING_MIN_SAMPLES: "100"
+      HOEFFDING_MAX_BUFFER: "400"
+      HOEFFDING_DELTA: "0.85"
+      HOEFFDING_SPLIT_MARGIN: "0.04"
+      HOEFFDING_MIN_FRAUD_VOTES: "5"
+    volumes:
+      - hoeffding_model_data:/data
+    networks:
+      psd_net:
+
+  psd_anomaly_detector_window:
+    profiles: ["window"]
+    build:
+      context: ./anomaly_detector_window
+      dockerfile: Dockerfile
+    container_name: psd_anomaly_detector_window
     restart: on-failure
     depends_on:
       psd_kafka:
@@ -212,3 +282,5 @@ services:
 volumes:
   psd_mongodb_data:
     name: psd_mongodb_data
+  hoeffding_model_data:
+    name: hoeffding_model_data

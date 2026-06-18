@@ -1,0 +1,7 @@
+/home/mateusz/psd-2026l/anomaly_detector_window/src/main/java/main/App.java
+/home/mateusz/psd-2026l/anomaly_detector_window/src/main/java/main/flink/window/BurstClusterLogic.java
+/home/mateusz/psd-2026l/anomaly_detector_window/src/main/java/main/flink/window/SameLocationBurstWindowFunction.java
+/home/mateusz/psd-2026l/anomaly_detector_window/src/main/java/main/flink/window/WindowedAnomalyDetection.java
+/home/mateusz/psd-2026l/anomaly_detector_window/src/main/java/main/model/Anomaly.java
+/home/mateusz/psd-2026l/anomaly_detector_window/src/main/java/main/model/AnomalyType.java
+/home/mateusz/psd-2026l/anomaly_detector_window/src/main/java/main/model/PaymentEvent.java

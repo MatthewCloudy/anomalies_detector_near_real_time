@@ -1,0 +1,133 @@
+% !TeX spellcheck = pl_PL
+%!TeX program = xelatex
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage{setspace}
+\usepackage{polski}
+\usepackage[margin=20mm]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{relsize}
+\usepackage{subcaption}
+\usepackage[parfill]{parskip}
+\usepackage{fancyhdr}
+\usepackage{xurl}
+\usepackage{titlesec}
+\usepackage{indentfirst}
+\usepackage{amssymb}
+\usepackage{placeins}
+\usepackage{siunitx}
+\sisetup{output-decimal-marker={,}}
+\usepackage{booktabs}
+
+\begin{document}
+	\title{
+		\Huge Przetwarzanie strumieni danych i data science \\
+		\LARGE Detekcja anomalii w transakcjach kartami płatniczymi \\
+		\Large Sprawozdanie z projektu - załącznik 1
+	}
+	\author{Mateusz Chmurzyński, Kacper Kowalczyk}
+	\maketitle
+	
+	\vspace{3cm}
+	\tableofcontents
+	\newpage
+	
+	\section{Wykrywanie anomalii z oknem}
+        Dodatkowo w ramach projektu zaimplementowano wykrywanie anomalii w oknie zamiast reguły SAME\_LOCATION\_BURST. Wykorzystano sliding window o długości 24 godziny z krokiem 1 godziny. W oknie program wyszukuje klastra płatności tej samej karty, które razem wyglądają jak fraud. Parametry przedstawiono w tabelce
+        \begin{table}[H]
+            \centering
+            \begin{tabular}{lll}
+            \hline
+            \textbf{Stała} & \textbf{Wartość} & \textbf{Znaczenie} \\
+            \hline
+            \texttt{WINDOW\_MS} & 24\,h & Długość okna czasowego (sliding window) \\
+            \texttt{WINDOW\_SLIDE} & 1\,h & Przesunięcie okna (w \texttt{WindowedAnomalyDetection}) \\
+            \texttt{THRESHOLD} & 8 & Minimalna liczba płatności w klastrze \\
+            \texttt{SAME\_PLACE\_KM} & 10{,}0\,km & Maks.\ odległość płatności od centroidu klastra \\
+            \texttt{MIN\_LIMIT\_RATIO} & 0{,}07 (7\%) & Min.\ udział kwoty w limicie sprzed transakcji \\
+            \texttt{MAX\_AMOUNT\_SPREAD} & 0{,}20 (20\%) & Maks.\ rozpiętość kwot w klastrze \\
+            \texttt{OUT\_OF\_ORDERNESS} & 5\,min & Tolerancja opóźnionych zdarzeń (watermark) \\
+            \hline
+            \end{tabular}
+            \caption{Progi reguły \texttt{WINDOW\_SAME\_LOCATION\_BURST}}
+        \end{table}
+        Powstawanie klastra podejrzanych płatności:
+        \begin{itemize}
+            \item Z wszystkich płatności w oknie zostają tylko te, gdzie kwota to co najmniej 7\% limitu sprzed transakcji.
+            \item Dla przefiltrowanych płatności liczony jest środek (średnia szerokość i długość geograficzna).
+            \item Zostają płatności w promieniu $\leqslant$ 10 km od centroidu
+            \item W tym zbiorze sprawdzane jest, czy kwoty nie rozjeżdżają się za bardzo: największa $\leqslant$ najmniejsza $\cdot$ 1,20.
+        \end{itemize}
+        Jeśli po tych krokach zostaje $\geqslant$ 8 płatności - mamy klaster. Wtedy \texttt{SameLocationBurstWindowFunction} wysyła alarm WINDOW\_SAME\_LOCATION\_BURST dla każdej płatności z klastra (bez duplikatów przy kolejnych slide’ach okna). \\
+        
+        Na rysunkach przedstawiamy zrzuty z wizualizatora, który poprawnie wykrywa anomalie. Jako anomalie generowano lokalne masowe wypłaty.
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1\linewidth]{img/same_location_burst_test1.png}
+            \caption{STyatystyki poprawności wykrywania alarmów}
+            \label{fig:placeholder}
+        \end{figure}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1\linewidth]{img/same_location_burst_alarmy_ui.png}
+            \caption{Panel przeglądania alarmów}
+            \label{fig:placeholder}
+        \end{figure}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1\linewidth]{img/same_location_burst_flink.png}
+            \caption{Interfejs graficzny dla Flinka}
+            \label{fig:placeholder}
+        \end{figure}
+    \section{Drzewo Hoeffdinga}
+        W projekcie zaimplementowano drzewo Hoeffdinga, czyli algorytm klasyfikacji będący odpowiednikiem drzew decyzyjnych w uczeniu online. Ponieważ do treningu potrzebne prawdziwe etykiety klas, Flink czyta topic \texttt{psd\_visualizer}, który zawiera prawdziwe etykiety. Produkcyjnie taki zabieg realizowany byłby przez strumień oznaczonych daych na przykład przez pracownika banku. Taki tryb u nas nazwany jest \texttt{train} ustawiany w zmiennej środowiskowej. Zapisany model możemy wykorzystać w trybie \texttt{predict}, który czyta topic \texttt{psd\_analyzer} bez etykiet i dokonuje predykcji. W tabeli przedstawiamy parametry drzewa.
+        \begin{table}[H]
+          \centering
+          \label{tab:hoeffding-params}
+          \begin{tabular}{l l p{6.5cm}}
+            \toprule
+            \textbf{Parametr} & \textbf{Wartość} & \textbf{Opis} \\
+            \midrule
+            \texttt{HOEFFDING\_MIN\_SAMPLES}   & 100   & Minimalna liczba próbek w liściu przed rozważeniem podziału \\
+            \texttt{HOEFFDING\_DELTA}          & 0.85  & Parametr $\delta$ boundu Hoeffdinga ($\varepsilon = \sqrt{\ln(1/\delta)/(2n)}$) \\
+            \texttt{HOEFFDING\_MAX\_BUFFER}    & 400   & Rozmiar bufora próbek używanego do oceny kandydatów na split \\
+            \texttt{HOEFFDING\_SPLIT\_MARGIN}  & 0.04  & Mnożnik marginesu: wymagane $\Delta g > \varepsilon \cdot \text{margin}$ \\
+            \texttt{HOEFFDING\_MIN\_FRAUD\_VOTES} & 5  & Minimalna liczba próbek fraud w liściu, aby przewidzieć klasę fraud \\
+            \texttt{HOEFFDING\_SAVE\_EVERY}    & 100\,000 & Zapis modelu na dysk co $N$ próbek (tryb treningu) \\
+            \texttt{HOEFFDING\_STATE\_EVERY}   & 100\,000 & Zapis stanu Flinka co $N$ próbek \\
+            Kryterium podziału                 & Gini  & Miara nieczystości doboru progu \\
+            Liczba cech                        & 7     & Kwota, stosunek do limitu, godzina, lat, lon, czas od ostatniej płatności, dystans \\
+            \bottomrule
+          \end{tabular}
+        \caption{Parametry drzewa Hoeffdinga.}
+        \end{table}
+        W kolejnej tabeli przedstawiamy jeden z wytrenowanych modeli.
+        \begin{table}[H]
+          \centering
+          \label{tab:hoeffding-tree-stats}
+          \begin{tabular}{l r}
+            \toprule
+            \textbf{Metryka} & \textbf{Wartość} \\
+            \midrule
+            Liczba próbek treningowych (\texttt{samplesTrained}) & 300\,000 \\
+            Liczba węzłów (\texttt{nodeCount})                 & 251 \\
+            Liczba liści (\texttt{leafCount})                  & 126 \\
+            Maksymalna głębokość (\texttt{maxDepth})           & 34 \\
+            Próbki OK w liściach (\texttt{okSamplesInTree})    & 63\,231 \\
+            Próbki fraud w liściach (\texttt{fraudSamplesInTree}) & 823 \\
+            Udział fraud w liściach                            & 1{,}28\% \\
+            \bottomrule
+          \end{tabular}
+        \caption{Statystyki wytrenowanego drzewa Hoeffdinga.}
+        \end{table}
+        Na kolejnym rysunku przedstawiamy statystyki predykcji z wizualizatora.
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1\linewidth]{img/tree_stats.png}
+            \caption{Widok metryk predykcji}
+            \label{fig:placeholder}
+        \end{figure}
+\end{document}
